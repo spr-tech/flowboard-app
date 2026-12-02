@@ -93,6 +93,14 @@
      Danger is --action-danger. Both are dark enough for text and bars on cream and white. */
   --feedback-warning: var(--brand-chip-medium-text);
   --feedback-success: var(--brand-chip-done-text);
+  /* Disabled buttons: no opacity fade, so the label stays readable (4.5:1 or more, checked in
+     buttonContrast.test.ts). Filled buttons go muted sand with espresso text; outlined ones a
+     sunken surface with cocoa text; ghost buttons mocha text. */
+  --action-disabled: var(--brand-sand);
+  --fg-on-disabled: var(--brand-espresso);
+  --action-disabled-subtle: var(--brand-cream-2);
+  --fg-disabled-subtle: var(--brand-cocoa);
+  --fg-disabled-ghost: var(--brand-mocha);
   --focus-ring: color-mix(in srgb, var(--brand-lime) 75%, transparent);
   /* The dimmed layer behind dialogs and drawers */
   --overlay: color-mix(in srgb, var(--brand-espresso) 40%, transparent);
@@ -207,6 +215,11 @@
 
   --color-primary-hover: var(--action-primary-hover);
   --color-danger: var(--action-danger);
+  --color-disabled: var(--action-disabled);
+  --color-fg-on-disabled: var(--fg-on-disabled);
+  --color-disabled-subtle: var(--action-disabled-subtle);
+  --color-fg-disabled-subtle: var(--fg-disabled-subtle);
+  --color-fg-disabled-ghost: var(--fg-disabled-ghost);
   --color-warning: var(--feedback-warning);
   --color-success: var(--feedback-success);
   --color-highlight: var(--highlight);
@@ -275,6 +288,8 @@
 
   /* Radii */
   --radius-input: 14px;
+  /* Compact fields (native selects and date pickers in dense forms) */
+  --radius-field: 12px;
   --radius-card: 18px;
   --radius-card-lg: 28px;
   --radius-sm: calc(var(--radius) * 0.6);
