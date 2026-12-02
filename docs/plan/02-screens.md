@@ -22,7 +22,8 @@ Every screen has designed loading (skeleton), empty and error (with retry) state
    - Team activity feed
    - New user: one empty state, "Create your first project"
 8. Projects `/projects`: grid of project cards (colour, progress, avatars); "New project" modal
-9. Board `/projects/[projectId]`: header (name, avatars, Invite, settings), columns, "+ Add task", "Add column" (owner)
+9. Board `/projects/[projectId]`: header (name, avatars, "Add tasks in bulk" (owner, managers with createAndAssign), Invite, settings), columns, "+ Add task", "Add column" (owner)
+   - "Add tasks in bulk" dialog (a bottom sheet on phones): Paste step (text box, "Read as …" line) → Check step ("Set all" bar, one card per task: title, description, then column, priority, assignee, due date in 4 columns on desktop and 2 on phones; amber notes for guesses and duplicates) → "Create N tasks". Styled native selects and date inputs, so phones get their own pickers. "Discard N pasted tasks?" on close
 10. Task drawer: `?task=<taskId>` on the board URL; title, description, priority, assignee, due date, column, delete
 11. Project settings `/projects/[projectId]/settings`: General · Columns · Members (list, invite, remove, pending invites with resend and cancel) · Danger zone
 12. Account settings `/settings`: name, change password (email users), sign out
