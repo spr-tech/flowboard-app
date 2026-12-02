@@ -20,7 +20,10 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary: ["bg-primary text-fg-on-primary hover:bg-primary-hover", DISABLED_FILLED],
-        secondary: ["border border-line-strong bg-surface-card text-fg-primary hover:bg-surface-sunken", DISABLED_LINED],
+        secondary: [
+          "border border-line-strong bg-surface-card text-fg-primary hover:bg-surface-sunken",
+          DISABLED_LINED,
+        ],
         outline: ["border-[1.5px] border-fg-primary text-fg-primary hover:bg-surface-sunken", DISABLED_LINED],
         inverse: ["bg-surface-inverse text-fg-on-inverse hover:bg-surface-inverse-raised", DISABLED_FILLED],
         // No hover colours for these in the brand, so hover adjusts the colour itself.

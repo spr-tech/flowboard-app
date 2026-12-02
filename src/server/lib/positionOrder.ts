@@ -3,11 +3,7 @@
 // back in the same order every time, and the same order the browser uses.
 import type { Prisma } from "@/lib/generated/prisma";
 
-type PositionOrder = [
-  { position: Prisma.SortOrder },
-  { createdAt: Prisma.SortOrder },
-  { id: Prisma.SortOrder },
-];
+type PositionOrder = [{ position: Prisma.SortOrder }, { createdAt: Prisma.SortOrder }, { id: Prisma.SortOrder }];
 
 /** `orderBy` for tasks or columns: top to bottom ("asc") or bottom first ("desc"). */
 export const positionOrder = (direction: Prisma.SortOrder = "asc"): PositionOrder => [

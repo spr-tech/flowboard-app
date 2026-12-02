@@ -12,8 +12,24 @@ vi.mock("@/components/ui/toast/toast", () => ({ toast: vi.fn(), dismissToast: vi
 
 const project = projectDetail({ tasks: [boardTask("old", { title: "Write the brief", columnId: "doing" })] });
 const members = [
-  { id: "demo", name: "Alex Morgan", email: "alex@flowboard.app", image: null, role: "OWNER", permissions: null, taskCount: 0 },
-  { id: "sam", name: "Sam Rivera", email: "sam@flowboard.app", image: null, role: "MEMBER", permissions: null, taskCount: 0 },
+  {
+    id: "demo",
+    name: "Alex Morgan",
+    email: "alex@flowboard.app",
+    image: null,
+    role: "OWNER",
+    permissions: null,
+    taskCount: 0,
+  },
+  {
+    id: "sam",
+    name: "Sam Rivera",
+    email: "sam@flowboard.app",
+    image: null,
+    role: "MEMBER",
+    permissions: null,
+    taskCount: 0,
+  },
 ];
 
 type Answer = (request: Request) => Response | Promise<Response>;
@@ -62,9 +78,30 @@ describe("BulkTasksDialog", () => {
     await vi.waitFor(() => expect(selectOpenDialog(store.getState())).toBeNull());
     expect(await posts()[0].json()).toEqual({
       tasks: [
-        { title: "Write brief", columnId: "todo", description: null, priority: "MEDIUM", assigneeId: null, dueDate: null },
-        { title: "Book venue", columnId: "doing", description: null, priority: "MEDIUM", assigneeId: null, dueDate: null },
-        { title: "Order food", columnId: "todo", description: null, priority: "MEDIUM", assigneeId: null, dueDate: null },
+        {
+          title: "Write brief",
+          columnId: "todo",
+          description: null,
+          priority: "MEDIUM",
+          assigneeId: null,
+          dueDate: null,
+        },
+        {
+          title: "Book venue",
+          columnId: "doing",
+          description: null,
+          priority: "MEDIUM",
+          assigneeId: null,
+          dueDate: null,
+        },
+        {
+          title: "Order food",
+          columnId: "todo",
+          description: null,
+          priority: "MEDIUM",
+          assigneeId: null,
+          dueDate: null,
+        },
       ],
     });
     expect(toast).toHaveBeenCalledWith({ type: "success", message: "3 tasks added: 2 in To do, 1 in In progress" });

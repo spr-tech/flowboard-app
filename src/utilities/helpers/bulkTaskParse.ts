@@ -168,7 +168,7 @@ export function parseBulkTasks(text: string): BulkParseResult {
 
 /** "Read as a spreadsheet, 4 columns (ignored: Estimate)" or "Read as 6 lines". */
 export function describeParse(
-  result: Pick<BulkParseResult, "mode" | "columnCount" | "total" | "ignoredHeaders">,
+  result: Pick<BulkParseResult, "mode" | "columnCount" | "total" | "ignoredHeaders">
 ): string {
   if (result.mode === "spreadsheet") {
     const n = result.columnCount;

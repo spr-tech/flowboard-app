@@ -127,7 +127,9 @@ export function bulkDraftReducer(state: BulkDraftState, action: BulkDraftAction)
     case "cardChanged":
       return {
         ...state,
-        cards: state.cards.map((card) => (card.key === action.key ? changeCard(card, action.field, action.value) : card)),
+        cards: state.cards.map((card) =>
+          card.key === action.key ? changeCard(card, action.field, action.value) : card
+        ),
         saveError: clearErrorFor(state.saveError, action.key),
       };
     case "cardRemoved":

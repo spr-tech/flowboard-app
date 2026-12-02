@@ -33,7 +33,7 @@ export function NativeSelect({
   const generatedId = useId();
   const fieldId = id ?? generatedId;
   const text = error ?? warning;
-  const message = text ? { id: `${fieldId}-message`, text, tone: error ? "error" : "warning" } as const : undefined;
+  const message = text ? ({ id: `${fieldId}-message`, text, tone: error ? "error" : "warning" } as const) : undefined;
 
   return (
     <FieldShell

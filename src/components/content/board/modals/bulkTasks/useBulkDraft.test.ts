@@ -75,7 +75,12 @@ describe("bulkDraftReducer", () => {
     const again = run(edited, { type: "backToPaste" }, { type: "checked", context });
     expect(again.cards[1].title).toBe("Book the venue");
 
-    const rebuilt = run(again, { type: "backToPaste" }, { type: "textChanged", text: "Only one" }, { type: "checked", context });
+    const rebuilt = run(
+      again,
+      { type: "backToPaste" },
+      { type: "textChanged", text: "Only one" },
+      { type: "checked", context }
+    );
     expect(rebuilt.cards.map((c) => c.title)).toEqual(["Only one"]);
   });
 
@@ -117,7 +122,14 @@ describe("toBulkTasks", () => {
   it("trims, turns empty optional fields into null, and never sends a position", () => {
     const { cards } = buildCards("  Write brief  \tTwo pages\tLow", context);
     expect(toBulkTasks(cards)).toEqual([
-      { title: "Write brief", columnId: "todo", description: "Two pages", priority: "LOW", assigneeId: null, dueDate: null },
+      {
+        title: "Write brief",
+        columnId: "todo",
+        description: "Two pages",
+        priority: "LOW",
+        assigneeId: null,
+        dueDate: null,
+      },
     ]);
   });
 });

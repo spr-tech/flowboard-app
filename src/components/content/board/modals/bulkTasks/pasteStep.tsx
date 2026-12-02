@@ -28,7 +28,8 @@ export function PasteStep({ text, parsed, onTextChange }: PasteStepProps) {
           {parsed.overLimit && (
             <span className="text-warning">
               {" "}
-              · {parsed.total} tasks: remove {parsed.total - BULK_TASKS_MAX} before creating them ({BULK_TASKS_MAX} at most)
+              · {parsed.total} tasks: remove {parsed.total - BULK_TASKS_MAX} before creating them ({BULK_TASKS_MAX} at
+              most)
             </span>
           )}
         </p>

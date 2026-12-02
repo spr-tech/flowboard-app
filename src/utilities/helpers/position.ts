@@ -16,7 +16,9 @@ const millis = (value: string | Date) => (typeof value === "string" ? Date.parse
  * tie-breakers make the order the same on every load and every screen.
  */
 export function byPosition(a: Positioned, b: Positioned): number {
-  return a.position - b.position || millis(a.createdAt) - millis(b.createdAt) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  return (
+    a.position - b.position || millis(a.createdAt) - millis(b.createdAt) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  );
 }
 
 /** Below this gap between neighbours, a midpoint is no longer safe: re-space first. */

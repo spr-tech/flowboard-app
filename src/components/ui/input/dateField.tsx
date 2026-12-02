@@ -23,7 +23,7 @@ export function DateField({ label, hint, warning, error, id, className, ...rest 
   const fieldId = id ?? generatedId;
   const text = error ?? warning ?? hint;
   const tone = error ? "error" : warning ? "warning" : "muted";
-  const message = text ? { id: `${fieldId}-message`, text, tone } as const : undefined;
+  const message = text ? ({ id: `${fieldId}-message`, text, tone } as const) : undefined;
 
   return (
     <FieldShell id={fieldId} label={label} icon={<CalendarDays aria-hidden />} message={message} className={className}>

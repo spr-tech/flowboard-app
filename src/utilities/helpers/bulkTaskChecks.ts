@@ -44,7 +44,8 @@ export type BlockingProblem = { key: string | null; field: "title" | "descriptio
 
 /** The first thing that stops "Create N tasks", with the fix in its words; null when none. */
 export function firstProblem(cards: readonly CheckCard[]): BlockingProblem | null {
-  if (cards.length === 0) return { key: null, field: null, message: "Nothing to create. Go back and paste some tasks." };
+  if (cards.length === 0)
+    return { key: null, field: null, message: "Nothing to create. Go back and paste some tasks." };
   if (cards.length > BULK_TASKS_MAX) {
     const extra = cards.length - BULK_TASKS_MAX;
     return {

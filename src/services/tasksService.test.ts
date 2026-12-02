@@ -127,7 +127,9 @@ describe("tasksService", () => {
   it("bulkCreateTasks posts only the tasks and refetches the board", async () => {
     const { store, fetchMock } = await storeWithBoard(() => jsonResponse(201, { tasks: [boardTask("n1")] }));
     const boardGets = () =>
-      fetchMock.mock.calls.filter(([r]) => (r as Request).method === "GET" && new URL((r as Request).url).pathname === "/api/projects/p1").length;
+      fetchMock.mock.calls.filter(
+        ([r]) => (r as Request).method === "GET" && new URL((r as Request).url).pathname === "/api/projects/p1"
+      ).length;
     const before = boardGets();
 
     await store.dispatch(

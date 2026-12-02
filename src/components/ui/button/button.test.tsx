@@ -45,12 +45,15 @@ describe("Button", () => {
     ["secondary", "disabled:not-aria-busy:bg-disabled-subtle", "disabled:not-aria-busy:text-fg-disabled-subtle"],
     ["outline", "disabled:not-aria-busy:bg-disabled-subtle", "disabled:not-aria-busy:text-fg-disabled-subtle"],
     ["ghost", "disabled:not-aria-busy:bg-transparent", "disabled:not-aria-busy:text-fg-disabled-ghost"],
-  ] as const)("a disabled %s button gets its muted colours, no opacity fade, and the not-allowed cursor", (variant, bg, text) => {
-    render(<Button text="Save" variant={variant} disabled />);
-    const button = screen.getByRole("button", { name: "Save" });
+  ] as const)(
+    "a disabled %s button gets its muted colours, no opacity fade, and the not-allowed cursor",
+    (variant, bg, text) => {
+      render(<Button text="Save" variant={variant} disabled />);
+      const button = screen.getByRole("button", { name: "Save" });
 
-    expect(button).toBeDisabled();
-    expect(button).toHaveClass(bg, text, "disabled:cursor-not-allowed");
-    expect(button.className).not.toMatch(/opacity/);
-  });
+      expect(button).toBeDisabled();
+      expect(button).toHaveClass(bg, text, "disabled:cursor-not-allowed");
+      expect(button.className).not.toMatch(/opacity/);
+    }
+  );
 });

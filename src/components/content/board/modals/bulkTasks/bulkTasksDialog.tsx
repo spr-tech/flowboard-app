@@ -31,7 +31,8 @@ function saveErrorFrom(error: unknown, cards: readonly DraftCard[]): SaveError {
   for (const [path, message] of Object.entries(error.fields ?? {})) {
     const match = /^tasks\.(\d+)\.(\w+)$/.exec(path);
     const card = match ? cards[Number(match[1])] : undefined;
-    if (card && match && CARD_FIELDS.includes(match[2])) return { key: card.key, field: match[2] as CardField, message };
+    if (card && match && CARD_FIELDS.includes(match[2]))
+      return { key: card.key, field: match[2] as CardField, message };
   }
   return { key: null, message: `Nothing was saved. ${error.message}` };
 }
@@ -52,7 +53,10 @@ export function BulkTasksDialog({ project }: { project: ProjectDetail }) {
   // The members list has emails, so "sam@…" in an Assignee column matches too.
   const { data: memberList } = useMembers(project.id, { skip: !isOpen });
 
-  const columns: Option[] = useMemo(() => project.columns.map((c) => ({ value: c.id, label: c.name })), [project.columns]);
+  const columns: Option[] = useMemo(
+    () => project.columns.map((c) => ({ value: c.id, label: c.name })),
+    [project.columns]
+  );
   const assignees: Option[] = useMemo(
     () => [
       { value: "", label: "Unassigned" },

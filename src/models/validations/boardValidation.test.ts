@@ -15,9 +15,7 @@ describe("bulkCreateTasksSchema", () => {
     });
     expect(bulkCreateTasksSchema.safeParse({ tasks: [full] }).success).toBe(true);
     expect(bulkCreateTasksSchema.safeParse({ tasks: tasks(BULK_TASKS_MAX) }).success).toBe(true);
-    expect(bulkCreateTasksSchema.safeParse({ tasks: [task({ assigneeId: null, dueDate: null })] }).success).toBe(
-      true,
-    );
+    expect(bulkCreateTasksSchema.safeParse({ tasks: [task({ assigneeId: null, dueDate: null })] }).success).toBe(true);
   });
 
   it("refuses 0 or 51 tasks", () => {

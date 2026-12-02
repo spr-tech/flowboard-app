@@ -24,7 +24,11 @@ export function ShortcutsBar({ columns, assignees, disabled, onSetAll }: Shortcu
   };
 
   return (
-    <div className="grid grid-cols-2 gap-3 rounded-card bg-surface-sunken p-4 md:grid-cols-3" role="group" aria-label="Change every card">
+    <div
+      className="grid grid-cols-2 gap-3 rounded-card bg-surface-sunken p-4 md:grid-cols-3"
+      role="group"
+      aria-label="Change every card"
+    >
       <NativeSelect
         label="Column for all"
         icon={<Columns3 aria-hidden />}

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { aboveIndexFor, byPosition, MIN_GAP, needsRespace, placeAt, positionBetween, respacedPositions } from "./position";
+import {
+  aboveIndexFor,
+  byPosition,
+  MIN_GAP,
+  needsRespace,
+  placeAt,
+  positionBetween,
+  respacedPositions,
+} from "./position";
 
 describe("positionBetween", () => {
   it("takes the midpoint between two neighbours", () => {
@@ -102,7 +110,12 @@ describe("byPosition", () => {
       item("z", 500, "2026-12-01T00:00:00.000Z"),
     ];
     expect([...list].sort(byPosition).map((x) => x.id)).toEqual(["z", "a", "b", "c"]);
-    expect([...list].reverse().sort(byPosition).map((x) => x.id)).toEqual(["z", "a", "b", "c"]);
+    expect(
+      [...list]
+        .reverse()
+        .sort(byPosition)
+        .map((x) => x.id)
+    ).toEqual(["z", "a", "b", "c"]);
   });
 
   it("accepts Dates as well as ISO strings", () => {

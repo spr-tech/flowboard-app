@@ -33,7 +33,16 @@ type FieldShellProps = {
 const toneClasses = { muted: "text-fg-muted", warning: "text-warning", error: "text-danger" } as const;
 
 /** Label, the field with its icons, and an optional message under it. */
-export function FieldShell({ id, label, labelAdornment, icon, endIcon, message, className, children }: FieldShellProps) {
+export function FieldShell({
+  id,
+  label,
+  labelAdornment,
+  icon,
+  endIcon,
+  message,
+  className,
+  children,
+}: FieldShellProps) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <Label htmlFor={id} className="flex items-center gap-1.5 text-sm font-semibold text-fg-primary">

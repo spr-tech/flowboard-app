@@ -25,7 +25,9 @@ describe("POST /api/projects/:projectId/tasks/bulk", () => {
     const response = await POST(jsonRequest(path, "POST", body), params);
 
     expect(response.status).toBe(201);
-    expect(bulkCreateTasks).toHaveBeenCalledWith("u2", "p1", [{ title: "Fix login", columnId: "c1", priority: "HIGH" }]);
+    expect(bulkCreateTasks).toHaveBeenCalledWith("u2", "p1", [
+      { title: "Fix login", columnId: "c1", priority: "HIGH" },
+    ]);
   });
 
   it.each([
@@ -43,7 +45,12 @@ describe("POST /api/projects/:projectId/tasks/bulk", () => {
   });
 
   it("points a bad title at its task", async () => {
-    const body = { tasks: [{ title: "A", columnId: "c1" }, { title: " ", columnId: "c1" }] };
+    const body = {
+      tasks: [
+        { title: "A", columnId: "c1" },
+        { title: " ", columnId: "c1" },
+      ],
+    };
     const response = await POST(jsonRequest(path, "POST", body), params);
     expect((await response.json()).error.fields).toHaveProperty(["tasks.1.title"]);
   });

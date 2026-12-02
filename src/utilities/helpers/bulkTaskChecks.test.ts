@@ -32,7 +32,9 @@ describe("duplicateWarnings", () => {
   });
 
   it("ignores empty titles", () => {
-    expect(duplicateWarnings([card("c1", ""), card("c2", "  ")], [{ title: "", columnId: "todo" }], columns).size).toBe(0);
+    expect(duplicateWarnings([card("c1", ""), card("c2", "  ")], [{ title: "", columnId: "todo" }], columns).size).toBe(
+      0
+    );
   });
 });
 

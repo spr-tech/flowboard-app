@@ -220,7 +220,9 @@ describe("getProject", () => {
         orderBy: [{ columnId: "asc" }, { position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
       })
     );
-    const projectQuery = prismaMock.project.findUnique.mock.calls[0][0] as { select: { columns: { orderBy: unknown } } };
+    const projectQuery = prismaMock.project.findUnique.mock.calls[0][0] as {
+      select: { columns: { orderBy: unknown } };
+    };
     expect(projectQuery.select.columns.orderBy).toEqual([{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }]);
   });
 
