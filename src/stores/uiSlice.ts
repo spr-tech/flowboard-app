@@ -14,6 +14,7 @@ export type OpenDialog =
   | { kind: "leaveProject" }
   | { kind: "deleteColumn"; columnId: string }
   | { kind: "invite" }
+  | { kind: "bulkTasks" }
   | { kind: "signOut" };
 
 export type BoardPriorityFilter = "all" | "HIGH" | "MEDIUM" | "LOW";

@@ -42,6 +42,7 @@ export const TAKE_LIMIT_MAX = 20;
 export type PermissionAction =
   | "task.create"
   | "task.assignOthers"
+  | "task.bulkCreate"
   | "task.take"
   | "task.editTitle"
   | "task.editDescription"
@@ -94,6 +95,7 @@ export const PermissionReason = {
   setDone: "Only the project owner can choose the done column.",
   move: "You can only move tasks assigned to you.",
   assignOthers: "Only the owner or a manager can assign tasks to other people.",
+  bulkCreate: "Only the owner, or a manager allowed to create and assign tasks, can add tasks in bulk.",
   alreadyAssigned: "Someone is already on this task.",
   takeDone: "This task is done. Only open tasks can be taken.",
   reorderTeam: "Your card order changes only your own view.",
@@ -166,6 +168,7 @@ const rules: Record<PermissionAction, Rule> = {
   // Everyone may create; what a member's task must look like is in taskCreateRules.
   "task.create": () => yes,
   "task.assignOthers": power("createAndAssign", deny(PermissionReason.assignOthers)),
+  "task.bulkCreate": power("createAndAssign", deny(PermissionReason.bulkCreate)),
   "task.take": take,
   "task.editTitle": power("editAnyTask", editOwnTask),
   "task.editDescription": power("editAnyTask", editOwnTask),

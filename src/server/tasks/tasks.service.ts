@@ -5,6 +5,7 @@
 import type { Prisma } from "@/lib/generated/prisma";
 import type { BoardTask, DeletedResponse, TaskPriority } from "@/models/responses/boardResponses";
 import { ApiError } from "@/server/lib/errors";
+import { positionOrder } from "@/server/lib/positionOrder";
 import { transaction } from "@/server/lib/transaction";
 import { assertCan, permissionContext, requireMember, type Db } from "@/server/projects/projectAccess";
 import { ActivityAction } from "@/utilities/enums/activityActions";
@@ -29,7 +30,7 @@ export async function requireColumn(db: Db, projectId: string, columnId: string)
 async function bottomPosition(db: Db, columnId: string) {
   const last = await db.task.findFirst({
     where: { columnId },
-    orderBy: { position: "desc" },
+    orderBy: positionOrder("desc"),
     select: { position: true },
   });
   return positionBetween(last?.position ?? null, null);

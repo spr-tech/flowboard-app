@@ -3,6 +3,7 @@
 import type { BoardTask, CardOrder } from "@/models/responses/boardResponses";
 import type { BoardPriorityFilter } from "@/stores/uiSlice";
 import { orderCards } from "./cardOrder";
+import { byPosition } from "./position";
 
 export type BoardFilters = {
   priority: BoardPriorityFilter;
@@ -14,8 +15,6 @@ export type BoardFilters = {
   /** My own card order (members; managers without teamOrder). Null or missing: the team order. */
   cardOrder?: CardOrder | null;
 };
-
-const byPosition = (a: BoardTask, b: BoardTask) => a.position - b.position;
 
 /** Every task in a column, top to bottom as I see it: the team order, or my own (new cards merged in). */
 export function orderedColumn(tasks: readonly BoardTask[], columnId: string, cardOrder?: CardOrder | null) {

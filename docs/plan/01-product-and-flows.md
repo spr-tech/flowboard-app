@@ -16,6 +16,7 @@ A Kanban workspace where a small team (about 2–10 people) plans a project and 
 - Board: starts with To do, In progress, Done. The owner, and managers allowed to, add, rename, reorder (the team order) and delete columns; only the owner chooses the done column. Everyone else reorders columns and cards for their own view only.
 - Projects have an optional description (up to 200 characters), shown on the project card and under the board's name.
 - Tasks: title, description, priority (LOW, MEDIUM, HIGH), assignee, due date, and short notes from anyone on the project.
+- Add tasks in bulk (the owner, and managers with createAndAssign): paste up to 50 lines or spreadsheet rows, check and edit them, then create them all at once (all or nothing).
 - Members: invite by email, remove, leave.
 - Dashboard: summary line, stat cards, my tasks grouped by due date, project progress, 14-day completed chart, priority split, next-7-days strip, team activity.
 - Account settings: name, password.
@@ -33,6 +34,7 @@ A workspace layer above projects, notifications, global search, comments, attach
 7. **Account:** change name or password, sign out.
 8. **Forgot password:** sign in → "Forgot password?" → email → the same message whether or not the account exists → link → new password → sign in.
 9. **Confirm your email:** after sign-up, or from the banner's "Enter code" → `/verify-email` → type or paste the 6-digit code (it submits on the sixth digit) → "Email confirmed" → back where they came from. Or the email's "Confirm my email" button → `/verify-email/link/[token]` → click "Confirm my email" → confirmed.
+10. **Add tasks in bulk (owner, managers with createAndAssign):** board header → "Add tasks in bulk" → paste lines (bullets and numbering stripped) or spreadsheet rows (any line with a tab; a header row in any order, else title, description, priority, due date; quoted cells keep their line breaks) → "Read as 6 lines" or "Read as a spreadsheet, 4 columns (ignored: Estimate)" → Check: one card per task, "Set all" for column, priority and assignee; values that weren't understood fall back to a default with an amber note ("Priority 'urgent' not recognised, set to Medium"); dates are YYYY-MM-DD or DD/MM/YYYY, written out ("3 Apr 2026") when day and month could be swapped; a name shared by two members is left unassigned; duplicate titles (on the board or within the paste) get a warning → "Create N tasks" → "12 tasks added: 8 in To do, 4 in In progress". A card with no title shows its fix and "Create" points to it. A failed save keeps every edit and points at the card. Escape, × and clicking outside ask "Discard N pasted tasks?".
 
 ## Decisions
 - Invites are records with a token that expires after 7 days. Resending creates a new token.
@@ -79,6 +81,7 @@ Three roles per project. One pure helper, `can(action, context)` in `src/utiliti
 | Invite people (send, resend, cancel) | Yes | With inviteMembers | No |
 | Remove people | Anyone but themselves | With removeMembers: members only | No |
 | Create a task | Instant, any assignee | With createAndAssign: like the owner; else the member rule | Assigned to themselves, a description of 20+ characters, due date set at creation only |
+| Add tasks in bulk (up to 50, all or nothing) | Yes | With createAndAssign | No |
 | Assign someone else, or unassign | Yes | With createAndAssign | No |
 | "Assign to me" on an unassigned task | Yes | Yes | Up to the take limit (default 5, 1 to 20) |
 | Edit title, description, priority | Any task | With editAnyTask; else tasks they created | Tasks they created |
@@ -92,5 +95,6 @@ Three roles per project. One pure helper, `can(action, context)` in `src/utiliti
 - **Take limit.** Only open tasks a member took from the pool count: not tasks they created, not tasks the owner or a manager assigned to them, not tasks in the done column. At the limit, "Assign to me" is disabled with "You've taken N open tasks. Finish one first, or ask the owner to assign more." (409 `TAKE_LIMIT_REACHED`). Members see "You've taken N of M open tasks." on the board.
 - **Assign to me** shows only on unassigned tasks outside the done column; taking a done task is refused (409 `TASK_DONE`).
 - **Locked tasks.** A task assigned to a member, or taken from the pool, is locked for them except moving and notes.
+- **Task order.** Tasks and columns sort by position, then createdAt, then id, on the server and in the browser, so tasks added in bulk (same createdAt) and any equal positions always show in the same order.
 - **"New" badge.** Tasks created by members show a lime "New" badge to the owner until the owner opens the task.
 - **Notes.** Anyone who can see the task adds a note (1 to 1000 characters). Authors delete their own; the owner deletes any. Notes are never edited.

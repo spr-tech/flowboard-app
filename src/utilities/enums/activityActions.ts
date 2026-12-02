@@ -14,6 +14,7 @@ export const ActivityAction = {
   ProjectTakeLimitChanged: "project.take_limit_changed",
   InviteCancelled: "invite.cancelled",
   TaskCreated: "task.created",
+  TaskBulkCreated: "task.bulk_created",
   TaskMoved: "task.moved",
   TaskCompleted: "task.completed",
   TaskUpdated: "task.updated",

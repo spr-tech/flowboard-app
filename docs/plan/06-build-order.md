@@ -16,10 +16,18 @@ Each milestone is a branch off `rebuild` (for example `rebuild-m3-auth`) and end
 | 9 | Account settings | Name and password changes work |
 | 10 | Polish + ship: skeletons, errors, phone pass, accessibility pass, landing/sign-in/sign-up from the designs, cutover | Live on `master` |
 
-Queued follow-ups (each its own branch):
-- Set a password for accounts without one (Google and GitHub), plus the forgot-password email wording for them.
-
 Throughout:
 - Write Activity rows inside each service from milestone 5 onward.
 - Unit-test the position calculation (between, top, bottom, empty, re-space) with Vitest.
 - Cypress tests for sign up, create project, drag a card.
+
+## Queued follow-ups
+Not built yet; each is its own branch.
+
+1. **Two-way "New" badge.** Tasks the owner or a manager creates show a small "New" to members, and member-created tasks show "New" to the owner (as now). Tracked per person and gone once that person opens the task. Needs per-member seen tracking.
+2. **"Created by" in the task modal.** "Created by <name> on <date>".
+3. **"Members can add tasks" project setting** (default on). Off hides the button and the server refuses. The owner and managers with "Create and assign" aren't affected, and taking from the pool still works.
+4. **Add-task form.** Stays open after adding. A × button with an accessible "Close" label beside "Add task" replaces the "Esc to close" text; Escape still works.
+5. **"Your view" and "Team view" for members**, instead of "Reset to team view". Switching keeps the personal order; "Clear my order" sits inside Your view. In Team view, members can move their own tasks between columns but not reorder. Covers cards and columns. The board opens in the last view used.
+6. **Dashboard layout fix.** Two independent columns, `display: contents` on phones. Its own small PR.
+7. **Set a password for accounts without one** (Google and GitHub), plus the forgot-password email wording for them.

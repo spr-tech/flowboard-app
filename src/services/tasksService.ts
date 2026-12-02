@@ -5,13 +5,14 @@
 // moveTask is optimistic (docs/plan/05-state.md): the card lands before the server answers. The
 // board only starts a move that can() allows, so an optimistic update never starts for a forbidden
 // action. "Assign to me" (takeTask) waits for the server: the take limit is checked there.
-import type { BoardTask, DeletedResponse } from "@/models/responses/boardResponses";
+import type { BoardTask, BulkCreateTasksResponse, DeletedResponse } from "@/models/responses/boardResponses";
+import type { BulkTaskInput } from "@/models/validations/boardValidation";
 import type { ProjectDetail } from "@/models/responses/projectResponses";
 import { baseApi } from "@/configs/serviceConfig";
 import type { AppDispatch } from "@/stores/store";
 import { ApiTag } from "@/utilities/enums/apiTags";
 import { orderCards, withCardPlaced } from "@/utilities/helpers/cardOrder";
-import { aboveIndexFor, positionBetween } from "@/utilities/helpers/position";
+import { aboveIndexFor, byPosition, positionBetween } from "@/utilities/helpers/position";
 import { dashboardService } from "./dashboardService";
 import { projectsService } from "./projectsService";
 
@@ -23,6 +24,8 @@ export type CreateTaskArgs = {
   description?: string | null;
   dueDate?: string | null;
 };
+/** "Add tasks in bulk": 1 to 50 tasks, saved all or nothing. No positions: the server hands them out. */
+export type BulkCreateTasksArgs = { projectId: string; tasks: BulkTaskInput[] };
 export type UpdateTaskArgs = {
   projectId: string;
   taskId: string;
@@ -77,7 +80,7 @@ function placePersonally(project: ProjectDetail, args: MoveTaskArgs) {
   if (!task) return;
   const teamOthers = project.tasks
     .filter((other) => other.columnId === args.columnId && other.id !== args.taskId)
-    .sort((a, b) => a.position - b.position);
+    .sort(byPosition);
   const myOthers = orderCards(teamOthers, project.me.cardOrder?.[args.columnId]).map((other) => other.id);
   const aboveIndex = aboveIndexFor(myOthers, args.afterTaskId, args.beforeTaskId) ?? myOthers.length - 1;
   project.me.cardOrder = withCardPlaced(project.me.cardOrder, myOthers, {
@@ -136,6 +139,17 @@ export const tasksService = baseApi.injectEndpoints({
           // The base query showed why; quick add keeps the text so it can be tried again.
         }
       },
+    }),
+
+    /**
+     * Invalidates the board, so it refetches with the new cards and column counts. Not optimistic:
+     * the dialog waits, and on failure keeps every edit and points at the card the server named.
+     * Errors with fields (a bad column or assignee) aren't toasted; the dialog shows them.
+     */
+    bulkCreateTasks: builder.mutation<BulkCreateTasksResponse, BulkCreateTasksArgs>({
+      query: ({ projectId, tasks }) => ({ url: `/projects/${projectId}/tasks/bulk`, method: "POST", body: { tasks } }),
+      invalidatesTags: (result, _error, { projectId }) =>
+        result ? [{ type: ApiTag.Project, id: projectId }, ...AFFECTED] : [],
     }),
 
     updateTask: builder.mutation<BoardTask, UpdateTaskArgs>({
@@ -250,6 +264,7 @@ export const tasksService = baseApi.injectEndpoints({
 
 export const {
   useCreateTaskMutation,
+  useBulkCreateTasksMutation,
   useUpdateTaskMutation,
   useMoveTaskMutation,
   useDeleteTaskMutation,

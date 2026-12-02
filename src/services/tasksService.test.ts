@@ -124,6 +124,24 @@ describe("tasksService", () => {
     expect(cachedTask(store, "new")?.position).toBe(3000);
   });
 
+  it("bulkCreateTasks posts only the tasks and refetches the board", async () => {
+    const { store, fetchMock } = await storeWithBoard(() => jsonResponse(201, { tasks: [boardTask("n1")] }));
+    const boardGets = () =>
+      fetchMock.mock.calls.filter(
+        ([r]) => (r as Request).method === "GET" && new URL((r as Request).url).pathname === "/api/projects/p1"
+      ).length;
+    const before = boardGets();
+
+    await store.dispatch(
+      tasksService.endpoints.bulkCreateTasks.initiate({ projectId: "p1", tasks: [{ title: "N1", columnId: "todo" }] })
+    );
+
+    const request = fetchMock.mock.calls.map(([r]) => r as Request).find((r) => r.method === "POST");
+    expect(new URL(request?.url ?? "").pathname).toBe("/api/projects/p1/tasks/bulk");
+    expect(await request?.json()).toEqual({ tasks: [{ title: "N1", columnId: "todo" }] });
+    await vi.waitFor(() => expect(boardGets()).toBe(before + 1));
+  });
+
   it("updateTask replaces the task with the server's version, without sending projectId", async () => {
     const { store, fetchMock } = await storeWithBoard(() => jsonResponse(200, boardTask("a", { priority: "HIGH" })));
 
