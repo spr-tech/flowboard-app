@@ -47,6 +47,35 @@ export const createTaskSchema = z.object({
 });
 export type CreateTaskFormValues = z.infer<typeof createTaskSchema>;
 
+export const BULK_TASKS_MAX = 50;
+
+/**
+ * POST /api/projects/:projectId/tasks/bulk (owner, and managers who can create and assign): 1 to
+ * 50 tasks, saved all or nothing, in this order. Strict, so a position (or any unknown key) is
+ * refused rather than dropped: the server hands out positions.
+ */
+export const bulkTaskSchema = z
+  .object({
+    title: taskTitleField,
+    columnId: idField,
+    description: taskDescriptionField.nullable().optional(),
+    priority: taskPriorityField.optional(),
+    assigneeId: idField.nullable().optional(),
+    dueDate: isoDateField.nullable().optional(),
+  })
+  .strict();
+
+export const bulkCreateTasksSchema = z
+  .object({
+    tasks: z
+      .array(bulkTaskSchema)
+      .min(1, "Add at least one task")
+      .max(BULK_TASKS_MAX, `Add ${BULK_TASKS_MAX} tasks or fewer at a time`),
+  })
+  .strict();
+export type BulkTaskInput = z.infer<typeof bulkTaskSchema>;
+export type BulkCreateTasksBody = z.infer<typeof bulkCreateTasksSchema>;
+
 /** A member's quick-add form: the description must say what needs doing, and why. */
 export const memberTaskFormSchema = z.object({
   title: taskTitleField,

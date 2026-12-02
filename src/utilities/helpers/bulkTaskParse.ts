@@ -1,7 +1,9 @@
 // Turns pasted text into raw task rows for "Add tasks in bulk". Pure: no React, no fetch.
 // A paste with a tab anywhere is read as spreadsheet cells; anything else as one task per line.
 
-export const BULK_TASKS_MAX = 50;
+import { BULK_TASKS_MAX } from "@/models/validations/boardValidation";
+
+export { BULK_TASKS_MAX };
 
 export type BulkField = "title" | "description" | "priority" | "dueDate" | "assignee" | "column";
 
