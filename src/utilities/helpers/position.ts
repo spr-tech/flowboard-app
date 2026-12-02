@@ -5,6 +5,20 @@
 
 export const POSITION_STEP = 1000;
 
+/** Anything with a team position: a task or a column. createdAt is an ISO string or a Date. */
+export type Positioned = { position: number; createdAt: string | Date; id: string };
+
+const millis = (value: string | Date) => (typeof value === "string" ? Date.parse(value) : value.getTime());
+
+/**
+ * The one sort order for tasks and columns, server and browser: position, then oldest first, then
+ * id. Tasks added in bulk can share a createdAt, and a bug could leave two positions equal; the
+ * tie-breakers make the order the same on every load and every screen.
+ */
+export function byPosition(a: Positioned, b: Positioned): number {
+  return a.position - b.position || millis(a.createdAt) - millis(b.createdAt) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
+
 /** Below this gap between neighbours, a midpoint is no longer safe: re-space first. */
 export const MIN_GAP = 0.001;
 

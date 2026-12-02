@@ -6,6 +6,7 @@ import type { BoardTask, BulkCreateTasksResponse } from "@/models/responses/boar
 import type { BulkTaskInput } from "@/models/validations/boardValidation";
 import { ApiError } from "@/server/lib/errors";
 import { prisma } from "@/server/lib/prisma";
+import { positionOrder } from "@/server/lib/positionOrder";
 import { transaction } from "@/server/lib/transaction";
 import { assertCan, permissionContext, requireMember, type Db } from "@/server/projects/projectAccess";
 import { ActivityAction } from "@/utilities/enums/activityActions";
@@ -74,7 +75,7 @@ export async function bulkCreateTasks(
     for (const columnId of distinct(tasks.map((task) => task.columnId))) {
       const last = await tx.task.findFirst({
         where: { columnId },
-        orderBy: [{ position: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+        orderBy: positionOrder("desc"),
         select: { position: true },
       });
       nextBelow.set(columnId, last?.position ?? null);

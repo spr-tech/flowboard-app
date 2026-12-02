@@ -9,6 +9,7 @@ import type {
 } from "@/models/responses/projectResponses";
 import { ApiError } from "@/server/lib/errors";
 import { prisma } from "@/server/lib/prisma";
+import { positionOrder } from "@/server/lib/positionOrder";
 import { transaction } from "@/server/lib/transaction";
 import { ActivityAction } from "@/utilities/enums/activityActions";
 import type { ProjectColour } from "@/utilities/enums/projectColours";
@@ -144,7 +145,7 @@ async function loadDetail(db: Db, userId: string, projectId: string): Promise<Pr
       createdAt: true,
       updatedAt: true,
       columns: {
-        orderBy: { position: "asc" },
+        orderBy: positionOrder(),
         select: {
           id: true,
           name: true,
@@ -172,7 +173,7 @@ async function loadDetail(db: Db, userId: string, projectId: string): Promise<Pr
   const [tasks, takenOpenCount] = await Promise.all([
     db.task.findMany({
       where: { projectId },
-      orderBy: [{ columnId: "asc" }, { position: "asc" }],
+      orderBy: [{ columnId: "asc" }, ...positionOrder()],
       select: taskSelect,
     }),
     countTakenOpen(db, userId, projectId),

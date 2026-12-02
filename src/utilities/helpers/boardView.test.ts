@@ -91,3 +91,29 @@ describe("my own card order", () => {
     expect(reorderedColumn(tasks, "todo", null, "a", "a")).toEqual(["a", "b", "c"]);
   });
 });
+
+describe("orderedColumn: ties and personal order", () => {
+  it("breaks position ties by createdAt, then id, the same way every time", () => {
+    const tied = [
+      task("z", { position: 2000, createdAt: "2026-11-02T00:00:00.000Z" }),
+      task("y", { position: 2000, createdAt: "2026-11-01T00:00:00.000Z" }),
+      task("b", { position: 2000, createdAt: "2026-11-01T00:00:00.000Z" }),
+      task("a", { position: 1000, createdAt: "2026-11-09T00:00:00.000Z" }),
+    ];
+    const expected = ["a", "b", "y", "z"];
+    for (let i = 0; i < tied.length; i += 1) {
+      const rotated = [...tied.slice(i), ...tied.slice(0, i)];
+      expect(ids(orderedColumn(rotated, "todo"))).toEqual(expected);
+      expect(ids(orderedColumn([...rotated].reverse(), "todo"))).toEqual(expected);
+    }
+  });
+
+  it("slots bulk-added cards into a personal order without changing the stored list", () => {
+    const team = ["A", "B", "C", "D", "E", "F"].map((id, i) => task(id, { position: (i + 1) * 1000 }));
+    const cardOrder = { todo: ["C", "A", "B"] };
+    const stored = [...cardOrder.todo];
+
+    expect(ids(orderedColumn(team, "todo", cardOrder))).toEqual(["C", "D", "E", "F", "A", "B"]);
+    expect(cardOrder.todo).toEqual(stored);
+  });
+});

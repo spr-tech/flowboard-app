@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { aboveIndexFor, MIN_GAP, needsRespace, placeAt, positionBetween, respacedPositions } from "./position";
+import { aboveIndexFor, byPosition, MIN_GAP, needsRespace, placeAt, positionBetween, respacedPositions } from "./position";
 
 describe("positionBetween", () => {
   it("takes the midpoint between two neighbours", () => {
@@ -88,5 +88,26 @@ describe("placeAt", () => {
 
   it("re-spaces the whole list first when the gap is too small", () => {
     expect(placeAt([1000, 1000.0001, 3000], 0)).toEqual({ position: 1500, respaced: [1000, 2000, 3000] });
+  });
+});
+
+describe("byPosition", () => {
+  const item = (id: string, position: number, createdAt: string | Date) => ({ id, position, createdAt });
+
+  it("sorts by position, then oldest first, then id", () => {
+    const list = [
+      item("c", 1000, "2026-11-02T00:00:00.000Z"),
+      item("b", 1000, "2026-11-01T00:00:00.000Z"),
+      item("a", 1000, "2026-11-01T00:00:00.000Z"),
+      item("z", 500, "2026-12-01T00:00:00.000Z"),
+    ];
+    expect([...list].sort(byPosition).map((x) => x.id)).toEqual(["z", "a", "b", "c"]);
+    expect([...list].reverse().sort(byPosition).map((x) => x.id)).toEqual(["z", "a", "b", "c"]);
+  });
+
+  it("accepts Dates as well as ISO strings", () => {
+    const a = item("a", 1000, new Date("2026-11-01T00:00:00Z"));
+    const b = item("b", 1000, new Date("2026-10-01T00:00:00Z"));
+    expect([a, b].sort(byPosition).map((x) => x.id)).toEqual(["b", "a"]);
   });
 });

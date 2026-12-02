@@ -11,6 +11,7 @@ import type {
 } from "@/models/responses/dashboardResponses";
 import type { DashboardQuery } from "@/models/validations/dashboardValidation";
 import { prisma } from "@/server/lib/prisma";
+import { positionOrder } from "@/server/lib/positionOrder";
 import { listProjects } from "@/server/projects/projects.service";
 import { selectSidebarProjects } from "@/utilities/helpers/projectOrder";
 import { addDays, completedSince, dayRange, daysBetween, dueDay, dueGroup, localDay } from "./dashboardDates";
@@ -65,7 +66,7 @@ const toMyRole = (membership: { role: ProjectRole; permissions: Prisma.JsonValue
 async function columnTargets(projectIds: string[]) {
   const columns = await prisma.column.findMany({
     where: { projectId: { in: projectIds } },
-    orderBy: { position: "asc" },
+    orderBy: positionOrder(),
     select: { id: true, projectId: true, isDone: true },
   });
   const targets = new Map<string, { doneColumnId: string; reopenColumnId: string | null }>();

@@ -9,7 +9,7 @@ import type { DeleteColumnRequestBody } from "@/models/validations/boardValidati
 import { baseApi } from "@/configs/serviceConfig";
 import type { AppDispatch } from "@/stores/store";
 import { ApiTag } from "@/utilities/enums/apiTags";
-import { positionBetween } from "@/utilities/helpers/position";
+import { byPosition, positionBetween } from "@/utilities/helpers/position";
 import { projectsService } from "./projectsService";
 
 export type CreateColumnArgs = { projectId: string; name: string };
@@ -32,7 +32,7 @@ const patchBoard = (dispatch: AppDispatch, projectId: string, recipe: (project: 
   dispatch(projectsService.util.updateQueryData("getProject", projectId, recipe));
 
 /** Keeps the cached columns in the team order after a position changed. */
-const sortByPosition = (project: ProjectDetail) => project.columns.sort((a, b) => a.position - b.position);
+const sortByPosition = (project: ProjectDetail) => project.columns.sort(byPosition);
 
 export const columnsService = baseApi.injectEndpoints({
   endpoints: (builder) => ({

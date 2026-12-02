@@ -10,6 +10,7 @@
 import type { Prisma } from "@/lib/generated/prisma";
 import type { BoardColumn, DeletedResponse } from "@/models/responses/boardResponses";
 import { ApiError } from "@/server/lib/errors";
+import { positionOrder } from "@/server/lib/positionOrder";
 import { transaction } from "@/server/lib/transaction";
 import { assertCan, permissionContext, requireMember, type Db, type Membership } from "@/server/projects/projectAccess";
 import type { PermissionAction } from "@/utilities/helpers/permissions";
@@ -62,7 +63,7 @@ const logActivity = (db: Db, projectId: string, actorId: string, action: string,
 
 /** The project's columns in the team order (left to right). */
 const columnsOf = (db: Db, projectId: string) =>
-  db.column.findMany({ where: { projectId }, orderBy: { position: "asc" }, select: columnSelect });
+  db.column.findMany({ where: { projectId }, orderBy: positionOrder(), select: columnSelect });
 
 /** Writes fresh positions for the whole team order, when a gap got too small to split. */
 const writePositions = (db: Db, columns: { id: string }[], positions: number[]) =>
@@ -221,12 +222,12 @@ export async function deleteColumn(
       }
       const tasks = await tx.task.findMany({
         where: { columnId },
-        orderBy: { position: "asc" },
+        orderBy: positionOrder(),
         select: { id: true, completedAt: true },
       });
       const last = await tx.task.findFirst({
         where: { columnId: target.id },
-        orderBy: { position: "desc" },
+        orderBy: positionOrder("desc"),
         select: { position: true },
       });
       // Done afterwards if the target is the done column, or becomes it (this was the done column).
