@@ -48,6 +48,7 @@ const allowed = (action: PermissionAction, context: PermissionContext) => can(ac
 const switchFor: Record<PermissionAction, ManagerPermission | null> = {
   "task.create": null,
   "task.assignOthers": "createAndAssign",
+  "task.bulkCreate": "createAndAssign",
   "task.take": null,
   "task.editTitle": "editAnyTask",
   "task.editDescription": "editAnyTask",
@@ -75,6 +76,7 @@ const switchFor: Record<PermissionAction, ManagerPermission | null> = {
 const memberAllowed: Record<PermissionAction, boolean> = {
   "task.create": true,
   "task.assignOthers": false,
+  "task.bulkCreate": false,
   "task.take": true,
   "task.editTitle": false,
   "task.editDescription": false,
@@ -272,5 +274,14 @@ describe("helpers built on can", () => {
       inviteMembers: true,
       removeMembers: false,
     });
+  });
+});
+
+describe("task.bulkCreate", () => {
+  it("lets the owner and managers with Create and assign add tasks in bulk, not members", () => {
+    expect(allowed("task.bulkCreate", ctx(owner))).toBe(true);
+    expect(allowed("task.bulkCreate", ctx(manager(DEFAULT_MANAGER_PERMISSIONS)))).toBe(true);
+    expect(allowed("task.bulkCreate", ctx(manager({ ...allOn, createAndAssign: false })))).toBe(false);
+    expect(can("task.bulkCreate", ctx(member))).toEqual({ allowed: false, reason: PermissionReason.bulkCreate });
   });
 });

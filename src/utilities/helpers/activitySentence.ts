@@ -45,6 +45,8 @@ export function describeActivity(item: ActivityItem, meId: string | null, inTask
   switch (item.action) {
     case "task.created":
       return parts("created", title, str(meta.column) ? `in ${str(meta.column)}` : null);
+    case "task.bulk_created":
+      return parts("added", plural(typeof meta.count === "number" ? meta.count : 0, "task"));
     case "task.moved":
     case "task.completed":
       return parts("moved", title, str(meta.to) ? `to ${str(meta.to)}` : null);

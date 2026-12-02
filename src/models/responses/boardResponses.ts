@@ -43,6 +43,9 @@ export type BoardColumn = {
   createdAt: string;
 };
 
+/** POST /api/projects/:projectId/tasks/bulk: the new tasks, in the order they were sent. */
+export type BulkCreateTasksResponse = { tasks: BoardTask[] };
+
 /** DELETE /api/tasks/:taskId and DELETE /api/columns/:columnId. */
 export type DeletedResponse = { id: string };
 
