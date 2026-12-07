@@ -1,6 +1,6 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Lock } from "lucide-react";
@@ -10,6 +10,7 @@ import { StatusChip } from "@/components/ui/chip/statusChip";
 import type { BoardTask } from "@/models/responses/boardResponses";
 import { dueChip, finishedLate } from "@/utilities/helpers/boardView";
 import { cn } from "@/utilities/helpers/cn";
+import { useJustCreated } from "@/utilities/hooks/useJustCreated";
 
 const priorityChip = { HIGH: "high", MEDIUM: "medium", LOW: "low" } as const;
 
@@ -105,6 +106,9 @@ export function TaskCard({ task, isInDoneColumn, today, onOpen, isDisabled = fal
     // Both halves: a plain `true` only stops dragging and leaves it a drop target.
     disabled: { draggable: isDisabled, droppable: isDisabled },
   });
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  // I just created it: a brief amber highlight (and scrolled into view, if it's the first).
+  const justCreated = useJustCreated(task.id, cardRef);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Enter") {
@@ -117,7 +121,11 @@ export function TaskCard({ task, isInDoneColumn, today, onOpen, isDisabled = fal
 
   return (
     <div
-      ref={setNodeRef}
+      ref={(node) => {
+        setNodeRef(node);
+        cardRef.current = node;
+      }}
+      data-just-created={justCreated ?? undefined}
       {...attributes}
       {...listeners}
       onKeyDown={onKeyDown}
@@ -126,7 +134,9 @@ export function TaskCard({ task, isInDoneColumn, today, onOpen, isDisabled = fal
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
         "min-w-0 cursor-grab touch-manipulation rounded-card border border-line-subtle bg-surface-card p-3.5 text-left shadow-sm transition-shadow hover:shadow-md active:cursor-grabbing",
-        isDragging && "opacity-40"
+        isDragging && "opacity-40",
+        justCreated === "fading" && "animate-just-created",
+        justCreated === "static" && "just-created-static"
       )}
     >
       <TaskCardFace task={task} isInDoneColumn={isInDoneColumn} today={today} isLocked={isLocked} isNew={isNew} />

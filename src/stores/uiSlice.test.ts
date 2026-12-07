@@ -5,6 +5,11 @@ import {
   boardFiltersReset,
   boardPriorityFilterChanged,
   dialogClosed,
+  justCreatedCleared,
+  justCreatedScrolled,
+  selectIsJustCreated,
+  selectShouldScrollTo,
+  tasksJustCreated,
   dialogOpened,
   landingMenuClosed,
   landingMenuToggled,
@@ -27,6 +32,7 @@ describe("uiSlice", () => {
       openDialog: null,
       boardPriorityFilter: "all",
       onlyMyTasks: false,
+      justCreated: { taskIds: [], scrollToId: null },
     });
   });
 
@@ -85,5 +91,34 @@ describe("uiSlice", () => {
     first.dispatch(mobileMenuOpened());
 
     expect(selectIsMobileMenuOpen(second.getState())).toBe(false);
+  });
+});
+
+describe("justCreated (the brief highlight on tasks I just created)", () => {
+  it("marks the new tasks, scrolls to the first, and clears each one on its own", () => {
+    const store = makeStore();
+    store.dispatch(tasksJustCreated(["a", "b"]));
+    expect(selectIsJustCreated(store.getState(), "a")).toBe(true);
+    expect(selectIsJustCreated(store.getState(), "b")).toBe(true);
+    expect(selectShouldScrollTo(store.getState(), "a")).toBe(true);
+    expect(selectShouldScrollTo(store.getState(), "b")).toBe(false);
+
+    store.dispatch(justCreatedScrolled());
+    expect(selectShouldScrollTo(store.getState(), "a")).toBe(false);
+
+    store.dispatch(justCreatedCleared("a"));
+    expect(selectIsJustCreated(store.getState(), "a")).toBe(false);
+    expect(selectIsJustCreated(store.getState(), "b")).toBe(true);
+  });
+
+  it("replaces the last create's tasks, and is forgotten when the board is left", () => {
+    const store = makeStore();
+    store.dispatch(tasksJustCreated(["a"]));
+    store.dispatch(tasksJustCreated(["c"]));
+    expect(selectIsJustCreated(store.getState(), "a")).toBe(false);
+    expect(selectShouldScrollTo(store.getState(), "c")).toBe(true);
+
+    store.dispatch(boardFiltersReset());
+    expect(store.getState().ui.justCreated).toEqual({ taskIds: [], scrollToId: null });
   });
 });

@@ -10,6 +10,7 @@ import type { BulkTaskInput } from "@/models/validations/boardValidation";
 import type { ProjectDetail } from "@/models/responses/projectResponses";
 import { baseApi } from "@/configs/serviceConfig";
 import type { AppDispatch } from "@/stores/store";
+import { tasksJustCreated } from "@/stores/uiSlice";
 import { ApiTag } from "@/utilities/enums/apiTags";
 import { orderCards, withCardPlaced } from "@/utilities/helpers/cardOrder";
 import { aboveIndexFor, byPosition, positionBetween } from "@/utilities/helpers/position";
@@ -134,7 +135,10 @@ export const tasksService = baseApi.injectEndpoints({
       invalidatesTags: onSuccess,
       onQueryStarted: async ({ projectId }, { dispatch, queryFulfilled }) => {
         try {
-          writeTask(dispatch, projectId, (await queryFulfilled).data);
+          const { data } = await queryFulfilled;
+          writeTask(dispatch, projectId, data);
+          // Every add-task form comes through here: the new card lights up briefly for me.
+          dispatch(tasksJustCreated([data.id]));
         } catch {
           // The base query showed why; quick add keeps the text so it can be tried again.
         }
@@ -145,11 +149,20 @@ export const tasksService = baseApi.injectEndpoints({
      * Invalidates the board, so it refetches with the new cards and column counts. Not optimistic:
      * the dialog waits, and on failure keeps every edit and points at the card the server named.
      * Errors with fields (a bad column or assignee) aren't toasted; the dialog shows them.
+     * On success the new cards light up together, and the first one sent is scrolled to.
      */
     bulkCreateTasks: builder.mutation<BulkCreateTasksResponse, BulkCreateTasksArgs>({
       query: ({ projectId, tasks }) => ({ url: `/projects/${projectId}/tasks/bulk`, method: "POST", body: { tasks } }),
       invalidatesTags: (result, _error, { projectId }) =>
         result ? [{ type: ApiTag.Project, id: projectId }, ...AFFECTED] : [],
+      onQueryStarted: async (_args, { dispatch, queryFulfilled }) => {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(tasksJustCreated(data.tasks.map((task) => task.id)));
+        } catch {
+          // The dialog keeps every edit; the error is shown there or toasted.
+        }
+      },
     }),
 
     updateTask: builder.mutation<BoardTask, UpdateTaskArgs>({

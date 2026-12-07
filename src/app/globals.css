@@ -334,6 +334,8 @@
   --animate-menu-cover-in: menu-cover-in 0.25s var(--ease-entrance) both;
   /* A warning that has just appeared (FieldWarning): grows to 108% and back, twice, in 1s, once. */
   --animate-attention: attention 1s ease-in-out 1;
+  /* A task card I just created: a soft amber ring and tint that fade out over 3s, once. */
+  --animate-just-created: just-created 3s ease-out 1;
 
   /* Headline words come up from below with a slight twist. */
   @keyframes rise {
@@ -382,6 +384,13 @@
   @keyframes menu-cover-in {
     from {
       opacity: 0;
+    }
+  }
+  @keyframes just-created {
+    0%,
+    30% {
+      box-shadow: var(--just-created-ring);
+      background-color: var(--just-created-tint);
     }
   }
   @keyframes attention {
@@ -671,6 +680,17 @@
   background-color: var(--overlay);
 }
 
+/* A task card I just created (useJustCreated). The look the fade starts from; under reduced
+   motion the card keeps it, still, for 3s instead. */
+:root {
+  --just-created-ring: 0 0 0 3px color-mix(in srgb, var(--feedback-warning) 55%, transparent);
+  --just-created-tint: color-mix(in srgb, var(--feedback-warning) 10%, var(--surface-card));
+}
+.just-created-static {
+  box-shadow: var(--just-created-ring);
+  background-color: var(--just-created-tint);
+}
+
 /* Designs use motion (rising words, wiggling stickers); turn it off for people who ask. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -697,6 +717,7 @@
   .animate-menu-in,
   .animate-menu-cover-in,
   .animate-attention,
+  .animate-just-created,
   .load-in,
   .pop-then-wiggle,
   .pop-then-float,

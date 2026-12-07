@@ -28,6 +28,11 @@ export type UiState = {
   /** Board filters: reset when the board is left, so another project never opens filtered. */
   boardPriorityFilter: BoardPriorityFilter;
   onlyMyTasks: boolean;
+  /**
+   * Tasks I just created, highlighted briefly on the board (each card clears itself after 3s).
+   * Never stored or sent: a reload shows nothing. scrollToId: the card to bring into view.
+   */
+  justCreated: { taskIds: string[]; scrollToId: string | null };
 };
 
 const initialState: UiState = {
@@ -36,6 +41,7 @@ const initialState: UiState = {
   openDialog: null,
   boardPriorityFilter: "all",
   onlyMyTasks: false,
+  justCreated: { taskIds: [], scrollToId: null },
 };
 
 export const uiSlice = createSlice({
@@ -70,6 +76,20 @@ export const uiSlice = createSlice({
     boardFiltersReset(state) {
       state.boardPriorityFilter = "all";
       state.onlyMyTasks = false;
+      // Leaving the board ends the highlight too, so coming back never replays it.
+      state.justCreated = initialState.justCreated;
+    },
+    /** I just created these tasks (in order): highlight them all, scroll to the first. */
+    tasksJustCreated(state, action: PayloadAction<string[]>) {
+      state.justCreated = { taskIds: action.payload, scrollToId: action.payload[0] ?? null };
+    },
+    justCreatedScrolled(state) {
+      state.justCreated.scrollToId = null;
+    },
+    /** A card's highlight is over. */
+    justCreatedCleared(state, action: PayloadAction<string>) {
+      state.justCreated.taskIds = state.justCreated.taskIds.filter((id) => id !== action.payload);
+      if (state.justCreated.scrollToId === action.payload) state.justCreated.scrollToId = null;
     },
   },
   selectors: {
@@ -78,6 +98,8 @@ export const uiSlice = createSlice({
     selectOpenDialog: (state) => state.openDialog,
     selectBoardPriorityFilter: (state) => state.boardPriorityFilter,
     selectOnlyMyTasks: (state) => state.onlyMyTasks,
+    selectIsJustCreated: (state, taskId: string) => state.justCreated.taskIds.includes(taskId),
+    selectShouldScrollTo: (state, taskId: string) => state.justCreated.scrollToId === taskId,
   },
 });
 
@@ -91,6 +113,9 @@ export const {
   boardPriorityFilterChanged,
   onlyMyTasksToggled,
   boardFiltersReset,
+  tasksJustCreated,
+  justCreatedScrolled,
+  justCreatedCleared,
 } = uiSlice.actions;
 export const {
   selectIsMobileMenuOpen,
@@ -98,4 +123,6 @@ export const {
   selectOpenDialog,
   selectBoardPriorityFilter,
   selectOnlyMyTasks,
+  selectIsJustCreated,
+  selectShouldScrollTo,
 } = uiSlice.selectors;

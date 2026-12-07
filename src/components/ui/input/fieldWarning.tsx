@@ -3,9 +3,7 @@
 import { TriangleAlert } from "lucide-react";
 
 import { cn } from "@/utilities/helpers/cn";
-import { useMediaQuery } from "@/utilities/hooks/useMediaQuery";
-
-export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+import { useReducedMotion } from "@/utilities/hooks/useMediaQuery";
 
 type FieldWarningProps = {
   id?: string;
@@ -22,7 +20,7 @@ type FieldWarningProps = {
  * ask for reduced motion.
  */
 export function FieldWarning({ id, text, className }: FieldWarningProps) {
-  const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  const reducedMotion = useReducedMotion();
   return (
     <p id={id} role="status" className={cn("text-sm text-warning", className)}>
       <span className={cn("inline-flex origin-left items-start gap-1.5", !reducedMotion && "animate-attention")}>
