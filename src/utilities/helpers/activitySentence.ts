@@ -24,11 +24,14 @@ const FIELD_LABELS: Record<string, string> = {
 const str = (value: unknown) => (typeof value === "string" && value.trim() ? value : null);
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-/** `meId` makes my own rows read "You …". `inTask`: the task drawer, where the task is "it". */
-export function describeActivity(item: ActivityItem, meId: string | null, inTask = false): ActivityParts {
+/**
+ * `meId` makes my own rows read "You …". Every task sentence names the task, the drawer's history
+ * too ("changed the due date of Fix login", never "… of it").
+ */
+export function describeActivity(item: ActivityItem, meId: string | null): ActivityParts {
   const meta = item.meta ?? {};
   const actor = item.actor.id === meId ? "You" : item.actor.name?.trim() || "Someone";
-  const title = inTask ? "it" : (item.task?.title ?? str(meta.title) ?? "a task");
+  const title = item.task?.title ?? str(meta.title) ?? "a task";
   const parts = (
     text: string,
     target: string | null = null,
@@ -52,6 +55,8 @@ export function describeActivity(item: ActivityItem, meId: string | null, inTask
       return parts("moved", title, str(meta.to) ? `to ${str(meta.to)}` : null);
     case "task.deleted":
       return parts("deleted", str(meta.title) ?? "a task");
+    case "task.restored":
+      return parts("restored", title);
     case "task.updated": {
       if ("assignee" in meta) {
         const assignee = meta.assignee as { name?: unknown } | null;
@@ -60,7 +65,7 @@ export function describeActivity(item: ActivityItem, meId: string | null, inTask
           : parts("unassigned", title);
       }
       const fields = Array.isArray(meta.fields) ? meta.fields.map((field) => FIELD_LABELS[String(field)] ?? field) : [];
-      return parts("changed", fields.length ? `the ${fields.join(" and ")} of` : "", title);
+      return parts(fields.length ? `changed the ${fields.join(" and ")} of` : "changed", title);
     }
     case "column.created":
       return parts("added the column", str(meta.name));
@@ -70,8 +75,17 @@ export function describeActivity(item: ActivityItem, meId: string | null, inTask
       return parts("moved the column", str(meta.name));
     case "column.done_set":
       return parts("made", str(meta.name), "the done column");
-    case "column.deleted":
-      return parts("deleted the column", str(meta.name));
+    case "column.deleted": {
+      // Only when the done column was deleted: what the owner chose instead.
+      if (!("newDone" in meta)) return parts("deleted the column", str(meta.name));
+      const next = str(meta.newDone);
+      return parts(
+        "deleted the column",
+        str(meta.name),
+        null,
+        next ? `${next} is now the done column` : "No done column now"
+      );
+    }
     case "project.created":
       return parts("created", item.project.name);
     case "project.updated":
@@ -116,8 +130,8 @@ export function describeActivity(item: ActivityItem, meId: string | null, inTask
 }
 
 /** The whole sentence as text (screen readers, tests). */
-export function activitySentence(item: ActivityItem, meId: string | null, inTask = false): string {
-  const { actor, text, target, detail, note } = describeActivity(item, meId, inTask);
+export function activitySentence(item: ActivityItem, meId: string | null): string {
+  const { actor, text, target, detail, note } = describeActivity(item, meId);
   const sentence = [actor, text, target, detail].filter(Boolean).join(" ");
   return note ? `${sentence} · ${note}` : sentence;
 }

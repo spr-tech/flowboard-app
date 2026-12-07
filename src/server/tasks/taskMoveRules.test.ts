@@ -43,6 +43,17 @@ describe("moveTask: members", () => {
     expect(movedData()).toMatchObject({ position: 0 });
   });
 
+  it("with no drop spot (Team view), puts it at the TOP of their own order there, not the bottom", async () => {
+    givenMembers({ ...team(), sam: { role: "MEMBER", cardOrder: { doing: ["c", "a", "b"], todo: ["t1", "x"] } } });
+    givenTask(taskRow({ assignee: person("sam") }), "doing");
+    teamOrder(["a", 1000], ["b", 2000], ["c", 3000]);
+
+    await moveTask("sam", "t1", { columnId: "doing" });
+
+    expect(savedCardOrder()).toEqual({ doing: ["t1", "c", "a", "b"], todo: ["x"] });
+    expect(movedData()).toMatchObject({ columnId: "doing", position: 0 });
+  });
+
   it("can't move a task that isn't assigned to them, into any column, even the done column", async () => {
     givenMembers(team());
     for (const target of ["doing", "done"] as const) {

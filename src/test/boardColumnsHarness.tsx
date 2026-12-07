@@ -9,7 +9,7 @@ import { projectsService } from "@/services/projectsService";
 import type { BoardFilters } from "@/utilities/helpers/boardView";
 import { jsonResponse, mockFetch, renderWithStore } from "./renderWithStore";
 
-const filters: BoardFilters = { priority: "all", onlyMine: false, meId: "demo", hiddenIds: [] };
+const filters: BoardFilters = { priority: "all", onlyMine: false, meId: "demo" };
 const COLUMN_WIDTH = 320;
 
 /**

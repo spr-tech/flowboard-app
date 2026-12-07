@@ -48,9 +48,10 @@ export type MyTask = {
 };
 
 /**
- * GET /api/me/tasks?group=due. Groups hold my open tasks plus those completed today (shown struck
- * through, so a ticked task stays where it was), in the order Overdue, Today, This week, Later,
- * No due date; empty groups are left out. `completedThisWeek` is for the Completed filter.
+ * GET /api/me/tasks?group=due. Groups hold my open tasks only (a completed task is never Overdue,
+ * Today or This week, like the stat cards' counts), in the order Overdue, Today, This week, Later,
+ * No due date; empty groups are left out. A task ticked on the page stays struck through until the
+ * refetch moves it out. `completedThisWeek` is for the Completed filter.
  */
 export type MyTasksResponse = {
   groups: { key: DueGroupKey; tasks: MyTask[] }[];
@@ -77,8 +78,21 @@ export type DashboardStats = {
   completedPerDay: DayCount[];
   /** My open tasks by priority. */
   openByPriority: Record<TaskPriority, number>;
-  /** 7 days from today: my open tasks due each day. */
-  next7Days: DayCount[];
+  /**
+   * 7 days from today: my open tasks due each day. `count` is always `tasks.length`: the strip's
+   * dots and the day's list come from the same rows.
+   */
+  next7Days: DueDay[];
+};
+
+/** One day of the Next 7 days strip. */
+export type DueDay = DayCount & { tasks: DueDayTask[] };
+
+export type DueDayTask = {
+  id: string;
+  title: string;
+  priority: TaskPriority;
+  project: { id: string; name: string; colour: ProjectColour };
 };
 
 /** GET /api/dashboard/activity: one page, newest first. nextCursor is null on the last page. */

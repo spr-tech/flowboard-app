@@ -1,10 +1,8 @@
-import { act, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ProjectDetail } from "@/models/responses/projectResponses";
-import { projectsService } from "@/services/projectsService";
-import { taskDeletePending } from "@/stores/uiSlice";
 import { boardMembership, boardTask, projectDetail } from "@/test/projectFixtures";
 import { jsonResponse, mockFetch, renderWithStore } from "@/test/renderWithStore";
 import BoardContent from "./boardContent";
@@ -116,22 +114,6 @@ describe("BoardContent", () => {
     await userEvent.click(screen.getByRole("button", { name: "Only my tasks" }));
     expect(cardTitles("To do")).toEqual(["Fix login"]);
     expect(screen.getByRole("button", { name: "Only my tasks" })).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("keeps a task hidden while its delete waits out the Undo window, even after a refetch", async () => {
-    const { store } = renderBoard();
-    await screen.findByText("Fix login");
-
-    act(() => {
-      store.dispatch(taskDeletePending("a"));
-    });
-    expect(cardTitles("To do")).toEqual(["Write copy"]);
-
-    // The server still has the task (the DELETE isn't sent yet); a refetch must not show it.
-    await act(async () => {
-      await store.dispatch(projectsService.endpoints.getProject.initiate("p1", { forceRefetch: true }));
-    });
-    expect(cardTitles("To do")).toEqual(["Write copy"]);
   });
 
   it("gives the owner a column menu and Add column, and a member neither", async () => {

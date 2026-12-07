@@ -15,8 +15,9 @@ import {
   type CreateProjectFormInput,
   type CreateProjectFormValues,
 } from "@/models/validations/projectValidation";
-import { useCreateProjectMutation } from "@/services/projectsService";
+import { useCreateProjectMutation, useProjects } from "@/services/projectsService";
 import { applyApiError } from "@/utilities/helpers/applyApiError";
+import { duplicateName } from "@/utilities/helpers/duplicateName";
 import { ProjectTile } from "../projectTile";
 import { ColourPicker } from "./colourPicker";
 import { DESCRIPTION_PLACEHOLDER } from "./projectGeneralForm";
@@ -44,6 +45,10 @@ export function NewProjectForm({ onCreated, onCancel }: NewProjectFormProps) {
   const [name, colour, description] = useWatch({ control, name: ["name", "colour", "description"] });
   const trimmedName = name.trim();
   const trimmedDescription = (description ?? "").trim();
+  // A same name is allowed, but usually a mistake: warn (amber, doesn't block Create). The list is
+  // already cached.
+  const { data: myProjects } = useProjects();
+  const sameName = duplicateName(name, myProjects?.map((project) => project.name) ?? []);
 
   const onSubmit = async (values: CreateProjectFormValues) => {
     try {
@@ -66,8 +71,9 @@ export function NewProjectForm({ onCreated, onCancel }: NewProjectFormProps) {
             <span className="block font-heading text-xl font-bold wrap-break-word">
               {trimmedName || "Your project"}
             </span>
-            {/* The description as you type, instead of "Preview". */}
-            <span className="line-clamp-2 block text-[13px] text-fg-muted wrap-break-word">
+            {/* The description as you type, instead of "Preview". Always two lines tall, so the
+                dialog doesn't jump when the description wraps onto a second line. */}
+            <span className="line-clamp-2 block h-[2lh] text-[13px] text-fg-muted wrap-break-word">
               {trimmedDescription || "Preview"}
             </span>
           </span>
@@ -79,6 +85,7 @@ export function NewProjectForm({ onCreated, onCancel }: NewProjectFormProps) {
           label="Project name"
           placeholder="e.g. Website relaunch"
           maxLength={PROJECT_NAME_MAX}
+          warning={sameName ? `You already have a project called ${sameName}.` : undefined}
           autoComplete="off"
           autoFocus
         />
@@ -88,6 +95,7 @@ export function NewProjectForm({ onCreated, onCancel }: NewProjectFormProps) {
           name="description"
           label="Description"
           rows={3}
+          className="h-24 resize-none"
           maxLength={PROJECT_DESCRIPTION_MAX}
           showCount
           placeholder={DESCRIPTION_PLACEHOLDER}

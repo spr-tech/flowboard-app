@@ -26,7 +26,8 @@ const inputClass =
 /**
  * Quick add for members (and managers who can't assign others): the task will be theirs, so it
  * needs a description of at least 20 characters, and the due date can be set now only. It stays
- * open after adding, focused on the title, for the next one; × or Esc closes.
+ * open after adding, focused on the title, for the next one; the new card lights up but the
+ * column isn't scrolled to it, so the form stays in view. × or Esc closes.
  */
 export function MemberTaskForm({ projectId, columnId, columnName, onClose }: MemberTaskFormProps) {
   const ids = { description: useId(), due: useId(), dueHint: useId() };
@@ -53,7 +54,15 @@ export function MemberTaskForm({ projectId, columnId, columnName, onClose }: Mem
 
   const onSubmit = async ({ title, description, dueDate }: MemberTaskFormValues) => {
     try {
-      await createTask({ projectId, columnId, title, description, ...(dueDate ? { dueDate } : {}) }).unwrap();
+      // Highlighted, but not scrolled to: the form stays open and in view for the next task.
+      await createTask({
+        projectId,
+        columnId,
+        title,
+        description,
+        ...(dueDate ? { dueDate } : {}),
+        scrollToNew: false,
+      }).unwrap();
       reset();
       setAddedCount((count) => count + 1);
     } catch (error) {

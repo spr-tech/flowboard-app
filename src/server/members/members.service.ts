@@ -15,6 +15,7 @@ import {
   sortByRole,
   type Db,
 } from "@/server/projects/projectAccess";
+import { notDeleted } from "@/server/tasks/taskShape";
 import { ActivityAction } from "@/utilities/enums/activityActions";
 import { DEFAULT_MANAGER_PERMISSIONS, MANAGER_LIMIT, type ManagerPermissions } from "@/utilities/helpers/permissions";
 
@@ -77,7 +78,7 @@ export async function listMembers(userId: string, projectId: string): Promise<Pr
     }),
     prisma.task.groupBy({
       by: ["assigneeId"],
-      where: { projectId, assigneeId: { not: null } },
+      where: { projectId, assigneeId: { not: null }, ...notDeleted },
       _count: { _all: true },
     }),
   ]);

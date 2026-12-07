@@ -10,9 +10,10 @@ import type { BulkTaskInput } from "@/models/validations/boardValidation";
 import type { ProjectDetail } from "@/models/responses/projectResponses";
 import { baseApi } from "@/configs/serviceConfig";
 import type { AppDispatch } from "@/stores/store";
+import { tasksJustCreated } from "@/stores/uiSlice";
 import { ApiTag } from "@/utilities/enums/apiTags";
-import { orderCards, withCardPlaced } from "@/utilities/helpers/cardOrder";
-import { aboveIndexFor, byPosition, positionBetween } from "@/utilities/helpers/position";
+import { orderCards, personalAboveIndex, withCardPlaced } from "@/utilities/helpers/cardOrder";
+import { byPosition, positionBetween } from "@/utilities/helpers/position";
 import { dashboardService } from "./dashboardService";
 import { projectsService } from "./projectsService";
 
@@ -23,6 +24,11 @@ export type CreateTaskArgs = {
   /** A member's form: 20+ characters, and an optional due date (set once). */
   description?: string | null;
   dueDate?: string | null;
+  /**
+   * Scroll the new card into view (default true). Quick add says false: its input stays open at
+   * the bottom of the column for the next task, so it must stay in view. Not sent.
+   */
+  scrollToNew?: boolean;
 };
 /** "Add tasks in bulk": 1 to 50 tasks, saved all or nothing. No positions: the server hands them out. */
 export type BulkCreateTasksArgs = { projectId: string; tasks: BulkTaskInput[] };
@@ -82,7 +88,7 @@ function placePersonally(project: ProjectDetail, args: MoveTaskArgs) {
     .filter((other) => other.columnId === args.columnId && other.id !== args.taskId)
     .sort(byPosition);
   const myOthers = orderCards(teamOthers, project.me.cardOrder?.[args.columnId]).map((other) => other.id);
-  const aboveIndex = aboveIndexFor(myOthers, args.afterTaskId, args.beforeTaskId) ?? myOthers.length - 1;
+  const aboveIndex = personalAboveIndex(myOthers, args.afterTaskId, args.beforeTaskId) ?? myOthers.length - 1;
   project.me.cardOrder = withCardPlaced(project.me.cardOrder, myOthers, {
     taskId: args.taskId,
     index: aboveIndex + 1,
@@ -131,11 +137,14 @@ function patchMyTasks(dispatch: AppDispatch, state: unknown, taskId: string, col
 export const tasksService = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     createTask: builder.mutation<BoardTask, CreateTaskArgs>({
-      query: ({ projectId, ...body }) => ({ url: `/projects/${projectId}/tasks`, method: "POST", body }),
+      query: ({ projectId, scrollToNew, ...body }) => ({ url: `/projects/${projectId}/tasks`, method: "POST", body }),
       invalidatesTags: onSuccess,
-      onQueryStarted: async ({ projectId }, { dispatch, queryFulfilled }) => {
+      onQueryStarted: async ({ projectId, scrollToNew = true }, { dispatch, queryFulfilled }) => {
         try {
-          writeTask(dispatch, projectId, (await queryFulfilled).data);
+          const { data } = await queryFulfilled;
+          writeTask(dispatch, projectId, data);
+          // Every add-task form comes through here: the new card lights up briefly for me.
+          dispatch(tasksJustCreated({ taskIds: [data.id], scroll: scrollToNew }));
         } catch {
           // The base query showed why; quick add keeps the text so it can be tried again.
         }
@@ -146,11 +155,20 @@ export const tasksService = baseApi.injectEndpoints({
      * Invalidates the board, so it refetches with the new cards and column counts. Not optimistic:
      * the dialog waits, and on failure keeps every edit and points at the card the server named.
      * Errors with fields (a bad column or assignee) aren't toasted; the dialog shows them.
+     * On success the new cards light up together, and the first one sent is scrolled to.
      */
     bulkCreateTasks: builder.mutation<BulkCreateTasksResponse, BulkCreateTasksArgs>({
       query: ({ projectId, tasks }) => ({ url: `/projects/${projectId}/tasks/bulk`, method: "POST", body: { tasks } }),
       invalidatesTags: (result, _error, { projectId }) =>
         result ? [{ type: ApiTag.Project, id: projectId }, ...AFFECTED] : [],
+      onQueryStarted: async (_args, { dispatch, queryFulfilled }) => {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(tasksJustCreated({ taskIds: data.tasks.map((task) => task.id) }));
+        } catch {
+          // The dialog keeps every edit; the error is shown there or toasted.
+        }
+      },
     }),
 
     updateTask: builder.mutation<BoardTask, UpdateTaskArgs>({
@@ -246,19 +264,37 @@ export const tasksService = baseApi.injectEndpoints({
       },
     }),
 
-    /** Sent when a delete's Undo window closes (see useDeleteTask); then the task leaves the board. */
+    /**
+     * Sent at once (see useDeleteTask): the card leaves the board straight away and comes back
+     * if the server refuses. The server only hides the task (soft delete), so Undo can restore it.
+     */
     deleteTask: builder.mutation<DeletedResponse, DeleteTaskArgs>({
       query: ({ taskId }) => ({ url: `/tasks/${taskId}`, method: "DELETE" }),
       invalidatesTags: onSuccess,
       onQueryStarted: async ({ projectId, taskId }, { dispatch, queryFulfilled }) => {
+        const patch = patchBoard(dispatch, projectId, (tasks) => {
+          const index = tasks.findIndex((task) => task.id === taskId);
+          if (index >= 0) tasks.splice(index, 1);
+        });
         try {
           await queryFulfilled;
-          patchBoard(dispatch, projectId, (tasks) => {
-            const index = tasks.findIndex((task) => task.id === taskId);
-            if (index >= 0) tasks.splice(index, 1);
-          });
         } catch {
-          // The task stays on the board; the base query showed why.
+          // The task comes back; the base query showed why.
+          patch.undo();
+        }
+      },
+    }),
+
+    /** Undo a delete: the server returns the task, which goes back on the board where it was. */
+    restoreTask: builder.mutation<BoardTask, TaskArgs>({
+      query: ({ taskId }) => ({ url: `/tasks/${taskId}/restore`, method: "POST" }),
+      invalidatesTags: onSuccess,
+      onQueryStarted: async ({ projectId }, { dispatch, queryFulfilled }) => {
+        try {
+          const { data } = await queryFulfilled;
+          writeTask(dispatch, projectId, data);
+        } catch {
+          // Too late, or not allowed: the base query showed why.
         }
       },
     }),
@@ -271,6 +307,7 @@ export const {
   useUpdateTaskMutation,
   useMoveTaskMutation,
   useDeleteTaskMutation,
+  useRestoreTaskMutation,
   useTakeTaskMutation,
   useMarkTaskSeenMutation,
 } = tasksService;

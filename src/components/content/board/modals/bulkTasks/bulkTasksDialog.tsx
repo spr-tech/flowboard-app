@@ -11,6 +11,7 @@ import { useBulkCreateTasksMutation } from "@/services/tasksService";
 import { useAppDispatch, useAppSelector } from "@/stores/hooks";
 import { dialogClosed, selectOpenDialog } from "@/stores/uiSlice";
 import { NETWORK_ERROR_MESSAGE } from "@/utilities/constants/errorMessages";
+import { BULK_TASKS_MAX } from "@/models/validations/boardValidation";
 import { isAppError } from "@/utilities/helpers/applyApiError";
 import { bulkSuccessMessage, duplicateWarnings, firstProblem } from "@/utilities/helpers/bulkTaskChecks";
 import { parseBulkTasks } from "@/utilities/helpers/bulkTaskParse";
@@ -20,6 +21,12 @@ import { PasteStep } from "./pasteStep";
 import { pastedCount, toBulkTasks, useBulkDraft, type CardField, type DraftCard, type SaveError } from "./useBulkDraft";
 
 const CARD_FIELDS: readonly string[] = ["title", "description", "priority", "columnId", "assigneeId", "dueDate"];
+/**
+ * After "Check tasks", "Create" ignores clicks this long: on a phone a double-tap on Check would
+ * otherwise land its second tap on Create, in the same spot, and skip the review.
+ */
+export const STEP_CLICK_GUARD_MS = 500;
+
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** Moves focus to a card's field (scrolling it into view), e.g. the card a save failed on. */
@@ -48,6 +55,8 @@ export function BulkTasksDialog({ project }: { project: ProjectDetail }) {
   const [draft, update] = useBulkDraft();
   const [bulkCreate, { isLoading: saving }] = useBulkCreateTasksMutation();
   const savingRef = useRef(false);
+  // When the check step opened (see STEP_CLICK_GUARD_MS).
+  const checkedAt = useRef(0);
   // The card to focus after a failed save, once saving ends (its fields are disabled until then).
   const focusAfterSave = useRef<{ key: string; field: CardField } | null>(null);
   // The members list has emails, so "sam@…" in an Assignee column matches too.
@@ -98,10 +107,12 @@ export function BulkTasksDialog({ project }: { project: ProjectDetail }) {
       name: m.name,
       email: m.email,
     }));
+    checkedAt.current = Date.now();
     update({ type: "checked", context: { columns: project.columns, defaultColumn, members } });
   };
 
   const create = async () => {
+    if (Date.now() - checkedAt.current < STEP_CLICK_GUARD_MS) return;
     if (problem) {
       if (problem.key && problem.field) focusField(problem.key, problem.field);
       return;
@@ -172,7 +183,7 @@ export function BulkTasksDialog({ project }: { project: ProjectDetail }) {
             text={`Create ${plural(draft.cards.length, "task")}`}
             isLoading={saving}
             loadingText="Creating…"
-            disabled={draft.cards.length === 0}
+            disabled={draft.cards.length === 0 || draft.cards.length > BULK_TASKS_MAX}
             onClick={create}
           />
         </div>

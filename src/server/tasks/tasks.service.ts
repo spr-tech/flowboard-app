@@ -11,7 +11,16 @@ import { assertCan, permissionContext, requireMember, type Db } from "@/server/p
 import { ActivityAction } from "@/utilities/enums/activityActions";
 import { MEMBER_DESCRIPTION_MIN, taskCreateRules, type PermissionAction } from "@/utilities/helpers/permissions";
 import { positionBetween } from "@/utilities/helpers/position";
-import { dayToDate, requireTaskAccess, taskContext, taskSelect, toBoardTask } from "./taskShape";
+import { RESTORE_GRACE_MS, UNDO_WINDOW_MS } from "@/utilities/constants/taskDelete";
+import {
+  dayToDate,
+  notDeleted,
+  requireTaskAccess,
+  taskContext,
+  taskNotFound,
+  taskSelect,
+  toBoardTask,
+} from "./taskShape";
 
 const columnNotFound = () =>
   new ApiError(400, "COLUMN_NOT_FOUND", "That column isn't on this board. Refresh and try again.");
@@ -26,14 +35,14 @@ export async function requireColumn(db: Db, projectId: string, columnId: string)
   return column;
 }
 
-/** The position after the column's last task (1000 in an empty column). */
-async function bottomPosition(db: Db, columnId: string) {
-  const last = await db.task.findFirst({
-    where: { columnId },
-    orderBy: positionOrder("desc"),
+/** The position above the column's first task (1000 in an empty column). */
+async function topPosition(db: Db, columnId: string) {
+  const first = await db.task.findFirst({
+    where: { columnId, ...notDeleted },
+    orderBy: positionOrder("asc"),
     select: { position: true },
   });
-  return positionBetween(last?.position ?? null, null);
+  return positionBetween(null, first?.position ?? null);
 }
 
 const shortDescription = () =>
@@ -66,7 +75,8 @@ export type CreateTaskInput = {
 };
 
 /**
- * New tasks go at the bottom of their column, MEDIUM. The owner, and managers who may assign,
+ * New tasks go at the top of their column, MEDIUM, so whoever watches the column sees them first
+ * (members with their own card order too: see orderCards). The owner, and managers who may assign,
  * choose (or skip) the assignee, description and due date. Everyone else follows the member rule:
  * the task is theirs, with a description of at least 20 characters; the due date is set now or
  * never. Tasks created by members wait for the owner to open them ("New").
@@ -109,7 +119,7 @@ export async function createTask(
         description,
         dueDate: input.dueDate ? dayToDate(input.dueDate) : null,
         assigneeId,
-        position: await bottomPosition(tx, column.id),
+        position: await topPosition(tx, column.id),
         createdById: userId,
         // Added straight into the done column: it's finished as of now.
         completedAt: column.isDone ? now : null,
@@ -209,12 +219,19 @@ export async function updateTask(userId: string, taskId: string, changes: TaskCh
 
 /**
  * Deletes the task (members: only tasks they created; managers with deleteAnyTask and the owner:
- * any). Its activity stays (taskId becomes null); the title is kept in meta.
+ * any). A soft delete: deletedAt is set and every read skips the task, so it's gone for everyone at
+ * once, but Undo (restoreTask) can bring it back with its notes and position. A daily cron erases
+ * it for good after 24 hours (taskPurge.service.ts). The activity keeps the title in meta.
  */
-export async function deleteTask(userId: string, taskId: string): Promise<DeletedResponse> {
+export async function deleteTask(userId: string, taskId: string, now = new Date()): Promise<DeletedResponse> {
   return transaction(async (tx) => {
     const { task, membership } = await requireTaskAccess(tx, userId, taskId);
     assertCan("task.delete", taskContext(userId, membership, task));
+    await tx.task.update({
+      where: { id: taskId },
+      data: { deletedAt: now, deletedById: userId },
+      select: { id: true },
+    });
     await tx.activity.create({
       data: {
         projectId: task.projectId,
@@ -224,7 +241,60 @@ export async function deleteTask(userId: string, taskId: string): Promise<Delete
         meta: { title: task.title },
       },
     });
-    await tx.task.delete({ where: { id: taskId } });
     return { id: taskId };
+  });
+}
+
+const undoExpired = () =>
+  new ApiError(409, "UNDO_EXPIRED", "It's too late to undo that delete. The task can't be brought back now.");
+
+/**
+ * Undo a delete: only the person who deleted the task, or the owner, and only within the Undo
+ * window (plus a short grace for a slow network). The task comes back to its column and position
+ * with its notes; completedAt follows its column, in case the done column changed meanwhile.
+ * A task that isn't deleted is returned as it is.
+ */
+export async function restoreTask(userId: string, taskId: string, now = new Date()): Promise<BoardTask> {
+  return transaction(async (tx) => {
+    const row = await tx.task.findUnique({
+      where: { id: taskId },
+      select: {
+        projectId: true,
+        deletedAt: true,
+        deletedById: true,
+        completedAt: true,
+        column: { select: { isDone: true } },
+      },
+    });
+    if (!row) throw taskNotFound();
+    const membership = await requireMember(tx, userId, row.projectId).catch(() => {
+      throw taskNotFound();
+    });
+    if (!row.deletedAt)
+      return toBoardTask(await tx.task.findUniqueOrThrow({ where: { id: taskId }, select: taskSelect }));
+    if (row.deletedById !== userId && membership.role !== "OWNER") {
+      throw new ApiError(403, "TASK_FORBIDDEN", "Only the person who deleted this task, or the owner, can undo it.");
+    }
+    if (now.getTime() - row.deletedAt.getTime() > UNDO_WINDOW_MS + RESTORE_GRACE_MS) throw undoExpired();
+
+    const restored = await tx.task.update({
+      where: { id: taskId },
+      data: {
+        deletedAt: null,
+        deletedById: null,
+        completedAt: row.column.isDone ? (row.completedAt ?? now) : null,
+      },
+      select: taskSelect,
+    });
+    await tx.activity.create({
+      data: {
+        projectId: row.projectId,
+        actorId: userId,
+        action: ActivityAction.TaskRestored,
+        taskId,
+        meta: { title: restored.title },
+      },
+    });
+    return toBoardTask(restored);
   });
 }

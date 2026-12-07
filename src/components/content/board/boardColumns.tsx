@@ -134,7 +134,6 @@ export function BoardColumns({ project, filters, meId, today, onOpenTask, teamVi
   const reorderMine = async (taskId: string, over: { id: string; columnId: string; kind: CardDropKind }) => {
     const before = columnTasks(project.tasks, over.columnId, {
       ...filters,
-      hiddenIds: [],
       onlyMine: false,
       priority: "all",
     });
@@ -177,7 +176,7 @@ export function BoardColumns({ project, filters, meId, today, onOpenTask, teamVi
         taskId,
         columnId: over.columnId,
         // Team view shows the team order, not mine, so the drop spot means nothing in my order: the
-        // card goes to the bottom of my order for that column (and the top of the team's).
+        // card goes to the top of my order for that column (and the top of the team's).
         ...(teamView && !teamCards ? {} : dropNeighbours(others, index)),
         personal: !teamCards,
         meId: meId ?? undefined,

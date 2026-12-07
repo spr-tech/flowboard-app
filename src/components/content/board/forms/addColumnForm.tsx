@@ -1,17 +1,19 @@
 "use client";
 
 import { useState, type KeyboardEvent } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button/button";
 import { FormFieldset } from "@/components/ui/form/formFieldset";
+import { FieldWarning } from "@/components/ui/input/fieldWarning";
 import { toast } from "@/components/ui/toast/toast";
 import { COLUMN_NAME_MAX, createColumnSchema } from "@/models/validations/boardValidation";
 import { useCreateColumnMutation } from "@/services/columnsService";
 import { applyApiError } from "@/utilities/helpers/applyApiError";
 import { cn } from "@/utilities/helpers/cn";
+import { duplicateName } from "@/utilities/helpers/duplicateName";
 
 type AddColumnValues = { name: string };
 
@@ -19,19 +21,23 @@ type AddColumnFormProps = {
   projectId: string;
   /** The board's 300px column card, or the settings page's full-width row. */
   layout?: "board" | "row";
+  /** The board's column names: a same name is allowed, but the form warns about it. */
+  existingNames?: readonly string[];
 };
 
 /** Owner only. New columns go just before the done column. Enter adds, Esc closes. */
-export function AddColumnForm({ projectId, layout = "board" }: AddColumnFormProps) {
+export function AddColumnForm({ projectId, layout = "board", existingNames = [] }: AddColumnFormProps) {
   const [isOpen, setIsOpen] = useState(layout === "row");
   const [createColumn] = useCreateColumnMutation();
   const {
     register,
+    control,
     handleSubmit,
     reset,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<AddColumnValues>({ resolver: zodResolver(createColumnSchema), defaultValues: { name: "" } });
+  const sameName = duplicateName(useWatch({ control, name: "name" }) ?? "", existingNames);
 
   if (!isOpen) {
     return (
@@ -90,10 +96,13 @@ export function AddColumnForm({ projectId, layout = "board" }: AddColumnFormProp
           />
           <Button text="Add column" loadingText="Adding…" type="submit" isLoading={isSubmitting} />
         </div>
-        {errors.name && (
+        {errors.name ? (
           <p role="alert" className="text-xs text-danger">
             {errors.name.message}
           </p>
+        ) : (
+          // Allowed (Add still works), but usually a mistake.
+          sameName && <FieldWarning text={`You already have a column called ${sameName}.`} className="text-xs" />
         )}
         {layout === "board" ? (
           <Button text="Cancel" variant="ghost" size="sm" className="self-start" onClick={close} />

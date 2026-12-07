@@ -19,11 +19,14 @@ Reference files (open in a browser for layout only; they run inside the design t
 - "Recent" means opened by me, not updated by anyone (the card's "Updated …" line uses the other meaning).
 
 ## Dashboard (milestone 8)
-- Header: "Morning, <first name>." with the lime highlight on the name; summary line "You have N overdue and N due this week".
-- Four stat cards: Assigned to me, Due this week, Overdue (number in danger red when > 0), Completed this week (lime card). Clicking one filters My tasks; clicking again or the chip clears it. The filter lives in the URL (`?filter=overdue`).
-- My tasks grouped Overdue / Today / This week / Later / No due date. The checkbox moves the task to its project's done column (optimistic). It shows only when `can("task.move")` allows (every task here is assigned to me, so in practice always). Completed tasks stay visible struck through until the next refetch.
-- Right column: project progress (bar in project colour), next 7 days (today highlighted, one dot per task), open work by priority (split bar + legend).
-- Bottom row: completed per day for 14 days (today's bar lime) and team activity.
+- Header: "Morning, <first name>." with the lime highlight on the name; summary line "You have N overdue task(s) and N due this week" ("task" for exactly 1).
+- Four stat cards: Assigned to me, Due this week, Overdue (number in danger red when > 0), Completed this week (lime card). Each number has a small "task"/"tasks" beside it (secondary colour, on the number's baseline). Clicking one filters My tasks; clicking again or the chip clears it. The filter lives in the URL (`?filter=overdue`).
+- Layout from lg up: three rows, a wide card and a narrow one in each (`minmax(0,1.6fr) minmax(0,1fr)`), both cards of a row the same height: My tasks | Projects, Next 7 days | Open work by priority, Completed, last 14 days | Team activity. Phones: one column in the order My tasks, Next 7 days, Open work by priority, Projects, Completed, Team activity. No card grows without limit.
+- My tasks: a count pill beside the title (all my open tasks, every page). Grouped Overdue / Today / This week / Later / No due date, 6 tasks a page filled in group order (the most urgent always on page 1), with Previous / Next and "Page 1 of N"; a new stat-card filter goes back to page 1. The checkbox moves the task to its project's done column (optimistic). It shows only when `can("task.move")` allows (every task here is assigned to me, so in practice always). Completed tasks stay visible struck through until the next refetch.
+- Projects: a count pill beside the title (all my projects), up to 5 rows and "View all". At-risk projects (at least one overdue task) come first, most overdue first, with an "At risk" pill (warning icon, danger text on the danger tint). Bars are lime (a darker lime, `--progress-fill`, so it shows on the pale track); the square by the name keeps the project colour.
+- Next 7 days: today highlighted, one dot per task; a day's list shows up to 5 tasks, then "and N more". Open work by priority: split bar + legend.
+- Completed, last 14 days: the one dark card (the sidebar's espresso). Total, "tasks", and a chip comparing this week (the last 7 days, today included) with the 7 before: "↑ N more than last week", "↓ N fewer than last week" or "Same as last week". Each day is a column of 5 dots, one lime dot per task (more than 5: all lit, the number above); the older week sits dimmed on a darker panel, labelled "Last week · N tasks" / "This week · N tasks". A lime curve joins the tops of the lit dots with hairlines under it; day letters below, "Today" last. Pointing at (or tapping) a day shows a line, a dot on the curve and "Tue 1 Dec · 1 task"; it rests on today. An sr-only list carries the 14 counts. Hand-built SVG, no chart library; fits 360px.
+- Team activity: 5 at a time with Newer / Older.
 - New user (no projects): one empty state only, "Create your first project".
 
 ## Projects (milestone 5)

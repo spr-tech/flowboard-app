@@ -59,6 +59,7 @@ model User {
   memberships         ProjectMember[]
   assignedTasks       Task[]                   @relation("TaskAssignee")
   createdTasks        Task[]                   @relation("TaskCreator")
+  deletedTasks        Task[]                   @relation("TaskDeleter")
   createdColumns      Column[]                 @relation("ColumnCreator")
   sentInvites         Invite[]
   taskNotes           TaskNote[]
@@ -216,8 +217,8 @@ model Column {
   name        String
   // Spaced floats (1000, 2000, ...), like tasks.
   position    Float
-  // Exactly one per project. The index below guarantees "at most one";
-  // services guarantee "at least one".
+  // At most one per project (the index below). Normally exactly one: a project has none only
+  // when the owner deleted the done column and chose "No done column".
   isDone      Boolean  @default(false)
   // Who added it: the owner, or a member when members may add columns (counts toward the limit).
   createdById String
@@ -255,6 +256,11 @@ model Task {
   // project sees "New" on it until they open it (a TaskSeen row). False on older tasks, so they
   // never show the badge.
   newForMembers   Boolean   @default(false)
+  // Soft delete: set when someone deletes the task, cleared by Undo. Every read skips these rows;
+  // a daily cron erases rows deleted more than 24 hours ago (taskPurge.service.ts).
+  deletedAt       DateTime?
+  // Who deleted it: only they, or the owner, may undo it.
+  deletedById     String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -262,6 +268,7 @@ model Task {
   column     Column     @relation(fields: [columnId], references: [id], onDelete: Cascade)
   assignee   User?      @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   createdBy  User       @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  deletedBy  User?      @relation("TaskDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
   activities Activity[]
   notes      TaskNote[]
   seenBy     TaskSeen[]
@@ -269,6 +276,7 @@ model Task {
   @@index([columnId, position])
   @@index([projectId])
   @@index([assigneeId])
+  @@index([deletedAt])
 }
 
 /// A short note on a task (1 to 1000 characters). Never edited; the author or the owner may delete it.

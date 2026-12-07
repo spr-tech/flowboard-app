@@ -41,7 +41,7 @@ describe("Team view: cards", () => {
     expect(writes()).toHaveLength(0);
   });
 
-  it("moving my own task to another column still works, to the bottom of my order there", async () => {
+  it("moving my own task to another column still works; no drop spot is sent, so it goes to the top of my order there", async () => {
     const { writes } = await renderColumns(
       memberBoard(),
       () => jsonResponse(200, { ...boardTask("mine", { assignee: me }), columnId: "done", position: 0 }),

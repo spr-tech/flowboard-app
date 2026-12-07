@@ -1,5 +1,6 @@
 import { Avatar as AvatarRoot, AvatarFallback, AvatarImage } from "@/components/ui/primitives/avatar";
 import { cn } from "@/utilities/helpers/cn";
+import { firstCharacter } from "@/utilities/helpers/firstCharacter";
 
 const sizeClasses = {
   sm: "size-7 text-xs",
@@ -14,11 +15,11 @@ export type AvatarProps = {
   className?: string;
 };
 
-/** "Ade Olusegun" → "AO"; a single word gives one letter. */
+/** "Ade Olusegun" → "AO"; a single word gives one letter; an emoji stays whole. */
 function getInitials(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
-  const first = words[0]?.[0] ?? "";
-  const last = words.length > 1 ? words[words.length - 1][0] : "";
+  const first = firstCharacter(words[0] ?? "");
+  const last = words.length > 1 ? firstCharacter(words[words.length - 1]) : "";
   return (first + last).toUpperCase() || "?";
 }
 

@@ -21,6 +21,8 @@
   --brand-sand-divider: #e2d4c6;
   --brand-espresso: #1e1512;
   --brand-espresso-2: #2a1f1a;
+  /* A shade under espresso: the older week's panel in the dark Completed chart. */
+  --brand-espresso-deep: #140d0b;
   --brand-cocoa: #5a4a42;
   --brand-mocha: #7a675d;
   --brand-latte: #bfaea3;
@@ -31,6 +33,9 @@
   --brand-vermilion-dark: #8e2614;
   --brand-danger: #b3261e;
   --brand-lime: #d4f04a;
+  /* Lime dark enough to see on the pale progress track (1.7:1 on cream-2; plain lime is 1.1:1).
+     The bar always has done/total written beside it, so it isn't the only way to read progress. */
+  --brand-lime-strong: #a3c22a;
   /* Deep plum: the sign-up story panel. White text on it is 12.6:1 (WCAG AA and AAA). */
   --brand-plum-deep: #4b2740;
   --brand-olive: #2e3a00;
@@ -62,6 +67,7 @@
   --surface-card: var(--brand-white);
   --surface-inverse: var(--brand-espresso);
   --surface-inverse-raised: var(--brand-espresso-2);
+  --surface-inverse-sunken: var(--brand-espresso-deep);
   /* A deep brand surface for story panels (sign-up), with white text */
   --surface-brand-deep: var(--brand-plum-deep);
 
@@ -89,6 +95,8 @@
   --action-primary-hover: var(--brand-vermilion-hover);
   --action-danger: var(--brand-danger);
   --highlight: var(--brand-lime);
+  /* Progress bar fills on light surfaces (dashboard Projects). */
+  --progress-fill: var(--brand-lime-strong);
   /* Feedback that isn't an action: warnings and successes (e.g. the password strength meter).
      Danger is --action-danger. Both are dark enough for text and bars on cream and white. */
   --feedback-warning: var(--brand-chip-medium-text);
@@ -194,6 +202,7 @@
   --color-google-button-fg: var(--google-button-fg);
   --color-surface-inverse: var(--surface-inverse);
   --color-surface-inverse-raised: var(--surface-inverse-raised);
+  --color-surface-inverse-sunken: var(--surface-inverse-sunken);
   --color-surface-brand-deep: var(--surface-brand-deep);
 
   --color-fg-primary: var(--fg-primary);
@@ -223,6 +232,7 @@
   --color-warning: var(--feedback-warning);
   --color-success: var(--feedback-success);
   --color-highlight: var(--highlight);
+  --color-progress-fill: var(--progress-fill);
   --color-focus: var(--focus-ring);
 
   --color-status-high: var(--status-high);
@@ -332,6 +342,10 @@
   /* The landing phone menu: the cream cover fades in while its contents slide 12px down into place. */
   --animate-menu-in: menu-in 0.25s var(--ease-entrance) both;
   --animate-menu-cover-in: menu-cover-in 0.25s var(--ease-entrance) both;
+  /* A warning that has just appeared (FieldWarning): grows to 108% and back, twice, in 1s, once. */
+  --animate-attention: attention 1s ease-in-out 1;
+  /* A task card I just created: a soft amber ring and tint that fade out over 3s, once. */
+  --animate-just-created: just-created 3s ease-out 1;
 
   /* Headline words come up from below with a slight twist. */
   @keyframes rise {
@@ -380,6 +394,24 @@
   @keyframes menu-cover-in {
     from {
       opacity: 0;
+    }
+  }
+  @keyframes just-created {
+    0%,
+    30% {
+      box-shadow: var(--just-created-ring);
+      background-color: var(--just-created-tint);
+    }
+  }
+  @keyframes attention {
+    0%,
+    50%,
+    100% {
+      transform: scale(1);
+    }
+    25%,
+    75% {
+      transform: scale(1.08);
     }
   }
   /* A task card that turns over from "to do" to "done", rests, and turns back. */
@@ -658,6 +690,17 @@
   background-color: var(--overlay);
 }
 
+/* A task card I just created (useJustCreated). The look the fade starts from; under reduced
+   motion the card keeps it, still, for 3s instead. */
+:root {
+  --just-created-ring: 0 0 0 3px color-mix(in srgb, var(--feedback-warning) 55%, transparent);
+  --just-created-tint: color-mix(in srgb, var(--feedback-warning) 10%, var(--surface-card));
+}
+.just-created-static {
+  box-shadow: var(--just-created-ring);
+  background-color: var(--just-created-tint);
+}
+
 /* Designs use motion (rising words, wiggling stickers); turn it off for people who ask. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -683,6 +726,8 @@
   .animate-tilt-on-scroll,
   .animate-menu-in,
   .animate-menu-cover-in,
+  .animate-attention,
+  .animate-just-created,
   .load-in,
   .pop-then-wiggle,
   .pop-then-float,

@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "@/components/ui/toast/toast";
 import { projectsService } from "@/services/projectsService";
-import { selectPendingDeleteTaskIds } from "@/stores/uiSlice";
 import { boardTask, projectDetail } from "@/test/projectFixtures";
 import { jsonResponse, mockFetch, renderWithStore } from "@/test/renderWithStore";
 import { AUTOSAVE_DELAY_MS } from "./useTaskAutosave";
@@ -84,8 +83,8 @@ describe("TaskDrawer", () => {
 
     expect(screen.getByText(/^Created (by .+ )?on \d{1,2} [A-Z][a-z]{2} \d{4}$/)).toBeInTheDocument();
     const history = await screen.findByRole("list");
-    expect(history).toHaveTextContent("You moved it to Review · 2 hours ago");
-    expect(history).toHaveTextContent("Sam Rivera created it in To do · 3 days ago");
+    expect(history).toHaveTextContent("You moved Fix login to Review · 2 hours ago");
+    expect(history).toHaveTextContent("Sam Rivera created Fix login in To do · 3 days ago");
   });
 
   it("closes quietly (removing ?task=) for a task that isn't on the board", async () => {
@@ -150,14 +149,19 @@ describe("TaskDrawer", () => {
     expect(await move.json()).toEqual({ columnId: "doing" });
   });
 
-  it("Delete task hides it with an Undo toast and closes the drawer, without a confirm dialog", async () => {
-    const { store, writes } = await openDrawer("a");
+  it("Delete task sends the delete at once, offers Undo and closes the drawer, without a confirm dialog", async () => {
+    const { writes } = await openDrawer("a");
 
     await userEvent.click(screen.getByRole("button", { name: "Delete task" }));
 
-    expect(selectPendingDeleteTaskIds(store.getState())).toEqual(["a"]);
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ message: "Task deleted", action: expect.anything() }));
     expect(nav.replace).toHaveBeenCalled();
-    expect(writes()).toHaveLength(0);
+    await vi.waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ message: "Task deleted", action: expect.anything() })
+      )
+    );
+    const [remove] = writes();
+    expect(remove.method).toBe("DELETE");
+    expect(new URL(remove.url).pathname).toBe("/api/tasks/a");
   });
 });

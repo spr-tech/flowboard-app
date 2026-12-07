@@ -160,9 +160,20 @@ export type CreateNoteFormValues = z.infer<typeof createNoteSchema>;
 
 export const noteParamsSchema = z.object({ noteId: idField });
 
+/**
+ * Deleting the done column: which column becomes the done column, or null for none. Required then
+ * (the server never picks one itself); ignored for any other column.
+ */
+const newDoneColumnField = idField.nullable().optional();
+
 /** DELETE /api/columns/:columnId: move its tasks to another column, or confirm with its exact name. */
 export const deleteColumnSchema = z.union([
-  z.object({ moveTasksTo: idField }).strict(),
-  z.object({ confirmName: z.string().trim().min(1, "Type the column name to confirm") }).strict(),
+  z.object({ moveTasksTo: idField, newDoneColumnId: newDoneColumnField }).strict(),
+  z
+    .object({
+      confirmName: z.string().trim().min(1, "Type the column name to confirm"),
+      newDoneColumnId: newDoneColumnField,
+    })
+    .strict(),
 ]);
 export type DeleteColumnRequestBody = z.infer<typeof deleteColumnSchema>;

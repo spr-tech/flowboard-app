@@ -76,13 +76,15 @@ export default function ProjectsContent({ filter }: { filter: ProjectFilter }) {
       ) : (
         <>
           {shown.length === 0 && <p className="text-fg-secondary">{emptyTabMessages[filter]}</p>}
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
+          {/* Even columns: every card in a row is as wide and as tall as the others, the New project
+              tile too; one column on phones. */}
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-5">
             {shown.map((project) => (
-              <li key={project.id} className="flex">
+              <li key={project.id} className="flex min-w-0">
                 <ProjectCard project={project} today={today} pinnedCount={pinnedCount} />
               </li>
             ))}
-            <li className="flex">
+            <li className="flex min-w-0">
               <button
                 type="button"
                 onClick={openNewProject}

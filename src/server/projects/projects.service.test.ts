@@ -88,6 +88,11 @@ describe("listProjects", () => {
       expect.objectContaining({ where: expect.objectContaining({ completedAt: null, dueDate: { gte: today } }) })
     );
     expect(card).toMatchObject({ taskCount: 0, doneCount: 0, overdueCount: 0, nextDueDate: null });
+    // Deleted tasks (soft delete) never count: totals, done ("4 of 21"), overdue, next due.
+    expect(prismaMock.task.groupBy).toHaveBeenCalledTimes(4);
+    for (const [args] of mockGroupBy(prismaMock.task.groupBy).mock.calls) {
+      expect((args as { where: unknown }).where).toMatchObject({ deletedAt: null });
+    }
     // No activity yet: "updated" falls back to the project's own timestamp.
     expect(card.updatedAt).toBe(joinedAt.toISOString());
   });
@@ -172,7 +177,7 @@ describe("getProject", () => {
     ]);
     expect(prismaMock.task.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { projectId: "p1" },
+        where: { projectId: "p1", deletedAt: null },
         orderBy: [{ columnId: "asc" }, { position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
       })
     );

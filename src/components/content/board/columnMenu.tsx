@@ -71,6 +71,16 @@ export function ColumnMenu(props: ColumnMenuProps) {
             <DropdownMenuLabel className="px-2 py-2 text-sm font-normal text-fg-muted">
               A board needs at least one column.
             </DropdownMenuLabel>
+          ) : rights.deleteBlocked ? (
+            <>
+              <DropdownMenuItem className="px-2 py-2" disabled>
+                <Trash2 aria-hidden />
+                Delete column
+              </DropdownMenuItem>
+              <DropdownMenuLabel className="px-2 pb-2 text-xs font-normal text-fg-muted">
+                {rights.deleteBlocked}
+              </DropdownMenuLabel>
+            </>
           ) : (
             <DropdownMenuItem className="px-2 py-2 text-danger focus:text-danger" onSelect={onDelete}>
               <Trash2 aria-hidden />

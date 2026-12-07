@@ -64,6 +64,7 @@ const switchFor: Record<PermissionAction, ManagerPermission | null> = {
   "column.reorderTeam": "manageColumns",
   "column.delete": "deleteColumns",
   "column.setDone": null,
+  "column.deleteDone": null,
   "member.invite": "inviteMembers",
   "member.remove": "removeMembers",
   "member.changeRole": null,
@@ -92,6 +93,7 @@ const memberAllowed: Record<PermissionAction, boolean> = {
   "column.reorderTeam": false,
   "column.delete": false,
   "column.setDone": false,
+  "column.deleteDone": false,
   "member.invite": false,
   "member.remove": false,
   "member.changeRole": false,
@@ -140,12 +142,18 @@ describe("can: always owner-only", () => {
     "member.changeRole",
     "manager.editPermissions",
     "column.setDone",
+    "column.deleteDone",
     "project.delete",
   ];
   it.each(ownerOnly)("%s is refused to a manager with every switch on", (action) => {
     expect(can(action, ctx(manager(allOn)))).toEqual({
       allowed: false,
-      reason: action === "column.setDone" ? PermissionReason.setDone : PermissionReason.ownerOnly,
+      reason:
+        action === "column.setDone"
+          ? PermissionReason.setDone
+          : action === "column.deleteDone"
+            ? PermissionReason.deleteDone
+            : PermissionReason.ownerOnly,
     });
   });
 });

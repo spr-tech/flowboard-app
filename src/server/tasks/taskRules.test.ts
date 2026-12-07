@@ -39,6 +39,14 @@ describe("createTask: members", () => {
     });
   });
 
+  it("puts a member's task at the top of the column, like everyone else's", async () => {
+    givenMembers(team());
+    prismaMock.task.findFirst.mockResolvedValue({ position: 2000 } as never);
+    await createTask("sam", "p1", { title: "Fix pay", columnId: "todo", description: LONG }, NOW);
+
+    expect(prismaMock.task.create.mock.calls[0][0].data).toMatchObject({ position: 1000 });
+  });
+
   it("needs a description of at least 20 characters (403 TASK_FORBIDDEN with a field message)", async () => {
     givenMembers(team());
     for (const description of [undefined, "", "  Nineteen chars ok  ", "Too short to say"]) {

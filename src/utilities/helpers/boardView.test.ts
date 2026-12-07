@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import type { BoardTask } from "@/models/responses/boardResponses";
-import { columnTasks, dropNeighbours, dueChip, orderedColumn, reorderedColumn, type BoardFilters } from "./boardView";
+import {
+  columnTasks,
+  dropNeighbours,
+  dueChip,
+  finishedLate,
+  orderedColumn,
+  reorderedColumn,
+  type BoardFilters,
+} from "./boardView";
 
 const task = (id: string, overrides: Partial<BoardTask> = {}): BoardTask => ({
   id,
@@ -20,7 +28,7 @@ const task = (id: string, overrides: Partial<BoardTask> = {}): BoardTask => ({
   ...overrides,
 });
 
-const none: BoardFilters = { priority: "all", onlyMine: false, meId: "me", hiddenIds: [] };
+const none: BoardFilters = { priority: "all", onlyMine: false, meId: "me" };
 const ids = (tasks: BoardTask[]) => tasks.map((t) => t.id);
 
 describe("columnTasks", () => {
@@ -39,10 +47,6 @@ describe("columnTasks", () => {
     expect(ids(columnTasks(tasks, "todo", { ...none, priority: "HIGH" }))).toEqual(["c", "b"]);
     expect(ids(columnTasks(tasks, "todo", { ...none, onlyMine: true }))).toEqual(["b"]);
     expect(ids(columnTasks(tasks, "todo", { ...none, onlyMine: true, meId: null }))).toEqual([]);
-  });
-
-  it("hides tasks waiting out their Undo window", () => {
-    expect(ids(columnTasks(tasks, "todo", { ...none, hiddenIds: ["c"] }))).toEqual(["a", "b"]);
   });
 });
 
@@ -78,10 +82,12 @@ describe("my own card order", () => {
   const tasks = [task("a", { position: 1000 }), task("b", { position: 2000 }), task("c", { position: 3000 })];
 
   it("shows my order, with a new card at its team position, and filters after ordering", () => {
-    const withNew = [...tasks, task("n", { position: 1500 })];
+    const withNew = [...tasks, task("n", { position: 1500 })].map((t) =>
+      t.id === "a" ? { ...t, priority: "LOW" as const } : t
+    );
     expect(ids(orderedColumn(withNew, "todo", { todo: ["c", "a", "b"] }))).toEqual(["c", "a", "n", "b"]);
     expect(
-      ids(columnTasks(withNew, "todo", { ...none, cardOrder: { todo: ["c", "a", "b"] }, hiddenIds: ["a"] }))
+      ids(columnTasks(withNew, "todo", { ...none, cardOrder: { todo: ["c", "a", "b"] }, priority: "MEDIUM" }))
     ).toEqual(["c", "n", "b"]);
   });
 
@@ -115,5 +121,43 @@ describe("orderedColumn: ties and personal order", () => {
 
     expect(ids(orderedColumn(team, "todo", cardOrder))).toEqual(["C", "D", "E", "F", "A", "B"]);
     expect(cardOrder.todo).toEqual(stored);
+  });
+});
+
+describe("new tasks on top", () => {
+  // The team order: a, b, c. My own order: c, a, b.
+  const tasks = [task("a", { position: 1000 }), task("b", { position: 2000 }), task("c", { position: 3000 })];
+  const cardOrder = { todo: ["c", "a", "b"] };
+
+  it("shows a new task (above the team's first card) first, for the team order and for my own", () => {
+    const withNew = [...tasks, task("n", { position: 0 })];
+    expect(ids(orderedColumn(withNew, "todo"))).toEqual(["n", "a", "b", "c"]);
+    expect(ids(orderedColumn(withNew, "todo", cardOrder))).toEqual(["n", "c", "a", "b"]);
+  });
+
+  it("shows a bulk batch on top in the order pasted, before my saved order", () => {
+    // The server hands out 1000 steps above the old first card: first pasted is topmost.
+    const withBatch = [
+      ...tasks,
+      task("p3", { position: 0 }),
+      task("p1", { position: -2000 }),
+      task("p2", { position: -1000 }),
+    ];
+    expect(ids(orderedColumn(withBatch, "todo", cardOrder))).toEqual(["p1", "p2", "p3", "c", "a", "b"]);
+    expect(cardOrder.todo).toEqual(["c", "a", "b"]);
+  });
+});
+
+describe("finishedLate (tests run in America/New_York)", () => {
+  it("is true only when finished after the due day, in my own zone", () => {
+    // 1 Dec 23:30 in New York is already 2 Dec in UTC: still on time for a 1 Dec due date.
+    expect(finishedLate("2026-12-01", "2026-12-02T04:30:00.000Z")).toBe(false);
+    expect(finishedLate("2026-12-01", "2026-12-02T15:00:00.000Z")).toBe(true);
+    expect(finishedLate("2026-12-05", "2026-12-02T15:00:00.000Z")).toBe(false);
+  });
+
+  it("is false without a due date or a completion", () => {
+    expect(finishedLate(null, "2026-12-02T15:00:00.000Z")).toBe(false);
+    expect(finishedLate("2026-12-01", null)).toBe(false);
   });
 });

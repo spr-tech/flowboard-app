@@ -13,11 +13,12 @@ import type { DashboardQuery } from "@/models/validations/dashboardValidation";
 import { prisma } from "@/server/lib/prisma";
 import { positionOrder } from "@/server/lib/positionOrder";
 import { listProjects } from "@/server/projects/projects.service";
-import { selectSidebarProjects } from "@/utilities/helpers/projectOrder";
+import { atRiskFirst, selectSidebarProjects } from "@/utilities/helpers/projectOrder";
 import { addDays, completedSince, dayRange, daysBetween, dueDay, dueGroup, localDay } from "./dashboardDates";
 import type { Prisma } from "@/lib/generated/prisma";
 import type { ProjectRole } from "@/models/responses/projectResponses";
 import { permissionsOf } from "@/server/projects/projectAccess";
+import { notDeleted } from "@/server/tasks/taskShape";
 
 const GROUP_ORDER: DueGroupKey[] = ["overdue", "today", "week", "later", "none"];
 const PRIORITY_RANK = { HIGH: 0, MEDIUM: 1, LOW: 2 } as const;
@@ -28,11 +29,11 @@ export async function getSummary(userId: string, { today, tz }: DashboardQuery):
     prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true } }),
     prisma.projectMember.count({ where: { userId } }),
     prisma.task.findMany({
-      where: { assigneeId: userId, completedAt: null },
+      where: { assigneeId: userId, completedAt: null, ...notDeleted },
       select: { dueDate: true, projectId: true },
     }),
     prisma.task.findMany({
-      where: { assigneeId: userId, completedAt: { gte: completedSince(today, 7) } },
+      where: { assigneeId: userId, completedAt: { gte: completedSince(today, 7) }, ...notDeleted },
       select: { completedAt: true },
     }),
   ]);
@@ -89,6 +90,7 @@ export async function getMyTasks(userId: string, { today, tz }: DashboardQuery):
   const tasks = await prisma.task.findMany({
     where: {
       assigneeId: userId,
+      ...notDeleted,
       OR: [{ completedAt: null }, { completedAt: { gte: completedSince(today, 7) } }],
     },
     select: {
@@ -134,8 +136,9 @@ export async function getMyTasks(userId: string, { today, tz }: DashboardQuery):
     return { myTask, completedDay };
   });
 
-  // Open tasks, plus those completed today (they stay in their group, struck through).
-  const listed = rows.filter(({ completedDay }) => completedDay === null || completedDay === today);
+  // Open tasks only (QA1 B3): a completed task is never Overdue, Due today or This week, the same
+  // rule as the stat cards' counts. It shows under the week's completions instead.
+  const listed = rows.filter(({ completedDay }) => completedDay === null);
   const groups = GROUP_ORDER.map((key) => ({
     key,
     tasks: listed
@@ -155,17 +158,23 @@ export async function getMyTasks(userId: string, { today, tz }: DashboardQuery):
 export async function getStats(userId: string, { today, tz }: DashboardQuery): Promise<DashboardStats> {
   const [completed, open] = await Promise.all([
     prisma.task.findMany({
-      where: { assigneeId: userId, completedAt: { gte: completedSince(today, 14) } },
+      where: { assigneeId: userId, completedAt: { gte: completedSince(today, 14) }, ...notDeleted },
       select: { completedAt: true },
     }),
     prisma.task.findMany({
-      where: { assigneeId: userId, completedAt: null },
-      select: { priority: true, dueDate: true },
+      where: { assigneeId: userId, completedAt: null, ...notDeleted },
+      select: {
+        id: true,
+        title: true,
+        priority: true,
+        dueDate: true,
+        project: { select: { id: true, name: true, colour: true } },
+      },
+      orderBy: [{ dueDate: "asc" }, { title: "asc" }],
     }),
   ]);
 
   const completedDays = completed.map(({ completedAt }) => (completedAt ? localDay(completedAt, tz) : ""));
-  const dueDays = open.map(({ dueDate }) => (dueDate ? dueDay(dueDate) : null));
   const openByPriority = { HIGH: 0, MEDIUM: 0, LOW: 0 };
   for (const { priority } of open) openByPriority[priority] += 1;
 
@@ -175,15 +184,27 @@ export async function getStats(userId: string, { today, tz }: DashboardQuery): P
       count: completedDays.filter((day) => day === date).length,
     })),
     openByPriority,
-    next7Days: dayRange(today, 7).map((date) => ({ date, count: dueDays.filter((day) => day === date).length })),
+    // The dots and the day's list are the same rows, so a dot always has a task to show.
+    next7Days: dayRange(today, 7).map((date) => {
+      const tasks = open
+        .filter((task) => task.dueDate && dueDay(task.dueDate) === date)
+        .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || a.title.localeCompare(b.title))
+        .map(({ id, title, priority, project }) => ({ id, title, priority, project }));
+      return { date, count: tasks.length, tasks };
+    }),
   };
 }
 
-/** Up to 5 of my projects with progress: the sidebar's order (pinned first, then most recently opened). */
+/**
+ * Up to 5 of my projects with progress. At-risk ones (an overdue task) first, most overdue first,
+ * from all my projects; then the sidebar's order (pinned first, then most recently opened).
+ */
 export async function getDashboardProjects(userId: string, { today }: DashboardQuery): Promise<DashboardProject[]> {
   const projects = await listProjects(userId, today);
-  return selectSidebarProjects(projects, DASHBOARD_PROJECT_ROWS).map(
-    ({ id, name, colour, taskCount, doneCount, overdueCount, nextDueDate, members }) => ({
+  const ordered = atRiskFirst(selectSidebarProjects(projects, projects.length));
+  return ordered
+    .slice(0, DASHBOARD_PROJECT_ROWS)
+    .map(({ id, name, colour, taskCount, doneCount, overdueCount, nextDueDate, members }) => ({
       id,
       name,
       colour,
@@ -192,6 +213,5 @@ export async function getDashboardProjects(userId: string, { today }: DashboardQ
       overdueCount,
       nextDueDate,
       members,
-    })
-  );
+    }));
 }

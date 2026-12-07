@@ -19,3 +19,21 @@ describe("ProjectCard: my role", () => {
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 });
+
+describe("ProjectCard: layout (QA1 B8)", () => {
+  it("fills its grid cell, whatever the length of its name", () => {
+    const { container } = renderWithStore(
+      <ProjectCard project={projectSummary("p1", { name: "Bug test" })} today="2026-11-23" pinnedCount={0} />
+    );
+    expect(container.firstElementChild).toHaveClass("w-full", "min-w-0");
+  });
+
+  it("clamps a long name to two lines, keeping the whole name for hover and screen readers", () => {
+    const name = "How to build a two step cake for the whole family, with icing and candles on top";
+    renderWithStore(<ProjectCard project={projectSummary("p1", { name })} today="2026-11-23" pinnedCount={0} />);
+
+    const heading = screen.getByRole("heading", { name });
+    expect(heading).toHaveClass("line-clamp-2");
+    expect(heading).toHaveAttribute("title", name);
+  });
+});

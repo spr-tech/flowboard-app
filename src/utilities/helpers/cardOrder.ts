@@ -3,6 +3,7 @@
 // { [columnId]: taskId[] }. Pure, shared by the board and the server.
 import type { CardOrder } from "@/models/responses/boardResponses";
 import { orderColumns } from "./columnOrder";
+import { aboveIndexFor } from "./position";
 
 /** A stored card order, keeping only well-formed columns; null when there is none. */
 export function toCardOrder(value: unknown): CardOrder | null {
@@ -44,4 +45,19 @@ export function withCardPlaced(
   list.splice(Math.max(0, Math.min(move.index, list.length)), 0, move.taskId);
   next[move.toColumnId] = list;
   return next;
+}
+
+/**
+ * Where a personal mover's card lands in their own order for the target column: the index of the
+ * card directly above it (−1 for the top). With neighbours (a drop in Your view), between them;
+ * with none (a drop in Team view, the drawer's column select, the dashboard checkbox), at the
+ * TOP, like new cards and the team order. Null when a neighbour isn't there any more.
+ */
+export function personalAboveIndex(
+  othersInMyOrder: readonly string[],
+  afterTaskId?: string,
+  beforeTaskId?: string
+): number | null {
+  if (afterTaskId === undefined && beforeTaskId === undefined) return -1;
+  return aboveIndexFor(othersInMyOrder, afterTaskId, beforeTaskId);
 }

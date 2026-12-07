@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { MyMembership } from "@/models/responses/projectResponses";
 import {
+  atRiskFirst,
   countPinned,
   filterProjects,
   mostRecentlyOpened,
@@ -165,5 +166,22 @@ describe("toProjectFilter", () => {
 describe("countPinned", () => {
   it("counts my pinned projects", () => {
     expect(countPinned([row("a", { pinned: 1 }), row("b"), row("c", { pinned: 2 })])).toBe(2);
+  });
+});
+
+describe("atRiskFirst", () => {
+  const row = (id: string, overdueCount: number) => ({ id, overdueCount });
+
+  it("puts projects with an overdue task first, most overdue first; the rest keep their order", () => {
+    const rows = [row("calm-1", 0), row("one-late", 1), row("calm-2", 0), row("three-late", 3), row("calm-3", 0)];
+
+    expect(atRiskFirst(rows).map(({ id }) => id)).toEqual(["three-late", "one-late", "calm-1", "calm-2", "calm-3"]);
+  });
+
+  it("keeps the incoming order between projects equally overdue, and leaves the input alone", () => {
+    const rows = [row("a", 2), row("b", 2), row("c", 0)];
+
+    expect(atRiskFirst(rows).map(({ id }) => id)).toEqual(["a", "b", "c"]);
+    expect(rows.map(({ id }) => id)).toEqual(["a", "b", "c"]);
   });
 });

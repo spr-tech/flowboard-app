@@ -9,6 +9,7 @@ import { transaction } from "@/server/lib/transaction";
 import { permissionContext, requireMember } from "@/server/projects/projectAccess";
 import { toCardOrder } from "@/utilities/helpers/cardOrder";
 import { usesTeamCardOrder } from "@/utilities/helpers/permissions";
+import { notDeleted } from "./taskShape";
 
 /** Saves my top-to-bottom order for one column. Every id must be a task in that column. */
 export async function setCardOrder(
@@ -22,7 +23,7 @@ export async function setCardOrder(
     if (usesTeamCardOrder(permissionContext(userId, membership))) {
       throw new ApiError(400, "USES_TEAM_ORDER", "Your card moves change the team order for everyone.");
     }
-    const known = await tx.task.count({ where: { projectId, columnId, id: { in: taskIds } } });
+    const known = await tx.task.count({ where: { projectId, columnId, id: { in: taskIds }, ...notDeleted } });
     if (known !== taskIds.length) {
       throw new ApiError(
         400,

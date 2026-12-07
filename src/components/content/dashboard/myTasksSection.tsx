@@ -1,7 +1,9 @@
 "use client";
 
-import { X } from "lucide-react";
+import { useState } from "react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 
+import { Button } from "@/components/ui/button/button";
 import { ButtonLink } from "@/components/ui/button/buttonLink";
 import { Skeleton } from "@/components/ui/skeleton/skeleton";
 import type { DashboardQuery } from "@/models/validations/dashboardValidation";
@@ -11,8 +13,10 @@ import { useProjects } from "@/services/projectsService";
 import { cn } from "@/utilities/helpers/cn";
 import { DASHBOARD_FILTER_LABELS, groupsForFilter, type DashboardFilter } from "@/utilities/helpers/dashboardFilter";
 import { mostRecentlyOpened } from "@/utilities/helpers/projectOrder";
+import { CountPill } from "./countPill";
 import { DashboardCard } from "./dashboardCard";
 import { MyTaskRow } from "./myTaskRow";
+import { pageOfGroups } from "./myTasksPages";
 
 const GROUP_NAMES: Record<DueGroupKey, { name: string; className: string }> = {
   overdue: { name: "Overdue", className: "text-danger" },
@@ -31,13 +35,29 @@ const NO_MATCHES: Record<Exclude<DashboardFilter, "all">, string> = {
 
 type MyTasksSectionProps = { day: DashboardQuery; filter: DashboardFilter; onClearFilter: () => void };
 
-/** My tasks grouped Overdue / Today / This week / Later / No due date, or the stat card's filter. */
+type Group = { key: string; name: string; className: string; tasks: MyTask[]; count: number; isReadOnly?: boolean };
+
+/** Open tasks only: a task ticked on the page stays listed (struck through) until the refetch. */
+const openCount = (tasks: MyTask[]) => tasks.filter((task) => !task.completedAt).length;
+
+/**
+ * My tasks grouped Overdue / Today / This week / Later / No due date, or the stat card's filter,
+ * 6 tasks a page. The title's pill counts all my open tasks, on every page.
+ */
 export function MyTasksSection({ day, filter, onClearFilter }: MyTasksSectionProps) {
   const { data, isLoading, isError, refetch } = useMyTasks(day);
   const { data: projects } = useProjects();
   const lastBoard = mostRecentlyOpened(projects ?? []);
+  const [page, setPage] = useState(0);
+  // A new stat-card filter starts again on page 1 (React's "reset state when a prop changes").
+  const [pageFilter, setPageFilter] = useState(filter);
+  if (pageFilter !== filter) {
+    setPageFilter(filter);
+    setPage(0);
+  }
+  const totalOpen = (data?.groups ?? []).reduce((sum, group) => sum + openCount(group.tasks), 0);
 
-  const groups: { key: string; name: string; className: string; tasks: MyTask[]; isReadOnly?: boolean }[] =
+  const groups: Group[] =
     filter === "done"
       ? [
           {
@@ -45,17 +65,20 @@ export function MyTasksSection({ day, filter, onClearFilter }: MyTasksSectionPro
             name: "Completed this week",
             className: "text-status-done-fg",
             tasks: data?.completedThisWeek ?? [],
+            count: data?.completedThisWeek.length ?? 0,
             isReadOnly: true,
           },
         ].filter((group) => group.tasks.length > 0)
       : (data?.groups ?? [])
           .filter((group) => groupsForFilter(filter).includes(group.key))
-          .map((group) => ({ ...group, ...GROUP_NAMES[group.key] }));
+          .map((group) => ({ ...group, ...GROUP_NAMES[group.key], count: openCount(group.tasks) }));
+  const paged = pageOfGroups(groups, page);
 
   return (
     <DashboardCard
       id="dashboard-my-tasks"
       title="My tasks"
+      count={{ value: totalOpen, srLabel: totalOpen === 1 ? "open task" : "open tasks" }}
       loadingLabel="Loading your tasks"
       isLoading={isLoading}
       isError={isError && !data}
@@ -107,17 +130,15 @@ export function MyTasksSection({ day, filter, onClearFilter }: MyTasksSectionPro
           )}
         </div>
       ) : (
-        <div className="flex flex-col gap-5">
-          {groups.map((group) => (
+        <div className="flex flex-1 flex-col gap-5">
+          {paged.groups.map((group) => (
             <section key={group.key} aria-labelledby={`my-tasks-${group.key}`}>
               <h3
                 id={`my-tasks-${group.key}`}
                 className={cn("flex items-center gap-2 text-sm font-bold", group.className)}
               >
                 {group.name}
-                <span className="rounded-full bg-surface-sunken px-2 text-xs font-semibold text-fg-secondary">
-                  {group.isReadOnly ? group.tasks.length : group.tasks.filter((task) => !task.completedAt).length}
-                </span>
+                <CountPill count={group.count} />
               </h3>
               <ul>
                 {group.tasks.map((task) => (
@@ -126,6 +147,29 @@ export function MyTasksSection({ day, filter, onClearFilter }: MyTasksSectionPro
               </ul>
             </section>
           ))}
+          {paged.pageCount > 1 && (
+            <nav aria-label="My tasks pages" className="mt-auto flex items-center justify-between gap-3">
+              <Button
+                text="Previous"
+                variant="secondary"
+                size="sm"
+                startIcon={<ChevronLeft aria-hidden />}
+                disabled={paged.page === 0}
+                onClick={() => setPage(paged.page - 1)}
+              />
+              <p aria-live="polite" className="text-sm font-semibold text-fg-secondary">
+                Page {paged.page + 1} of {paged.pageCount}
+              </p>
+              <Button
+                text="Next"
+                variant="secondary"
+                size="sm"
+                endIcon={<ChevronRight aria-hidden />}
+                disabled={paged.page === paged.pageCount - 1}
+                onClick={() => setPage(paged.page + 1)}
+              />
+            </nav>
+          )}
         </div>
       )}
     </DashboardCard>

@@ -109,20 +109,19 @@ describe("getMyTasks", () => {
     });
   });
 
-  it("keeps tasks completed today (local) in their group, and lists the week's completions", async () => {
+  it("never lists a completed task under Overdue, Today or This week (QA1 B3); the week's completions do", async () => {
     prismaMock.task.findMany.mockResolvedValue([
       task("ticked", "2026-11-23", { completedAt: new Date("2026-11-23T08:00:00Z"), columnId: "done" }),
+      task("late-but-done", "2026-11-20", { completedAt: new Date("2026-11-23T09:00:00Z"), columnId: "done" }),
       task("yesterday", "2026-11-20", { completedAt: new Date("2026-11-22T12:00:00Z"), columnId: "done" }),
       task("open", "2026-11-23"),
     ] as never);
 
     const { groups, completedThisWeek } = await getMyTasks("me", lagos);
 
-    // Ticked today: still in Today (struck through by the page). Completed yesterday: gone.
     expect(groups.map((group) => group.key)).toEqual(["today"]);
-    expect(groups[0].tasks.map((t) => t.id).sort()).toEqual(["open", "ticked"]);
-    expect(groups[0].tasks.find((t) => t.id === "ticked")?.completedAt).toBe("2026-11-23T08:00:00.000Z");
-    expect(completedThisWeek.map((t) => t.id)).toEqual(["ticked", "yesterday"]);
+    expect(groups[0].tasks.map((t) => t.id)).toEqual(["open"]);
+    expect(completedThisWeek.map((t) => t.id)).toEqual(["late-but-done", "ticked", "yesterday"]);
   });
 });
 
@@ -136,10 +135,10 @@ describe("getStats", () => {
         { completedAt: new Date("2026-11-09T12:00:00Z") }, // too old
       ] as never)
       .mockResolvedValueOnce([
-        { priority: "HIGH", dueDate: day("2026-11-23") },
-        { priority: "HIGH", dueDate: day("2026-11-29") },
-        { priority: "LOW", dueDate: day("2026-11-30") },
-        { priority: "MEDIUM", dueDate: null },
+        { id: "t1", title: "Ship", priority: "HIGH", dueDate: day("2026-11-23"), project },
+        { id: "t2", title: "Plan", priority: "HIGH", dueDate: day("2026-11-29"), project },
+        { id: "t3", title: "Tidy", priority: "LOW", dueDate: day("2026-11-30"), project },
+        { id: "t4", title: "Explore", priority: "MEDIUM", dueDate: null, project },
       ] as never);
 
     const stats = await getStats("me", lagos);
@@ -159,6 +158,39 @@ describe("getStats", () => {
       "2026-11-29",
     ]);
     expect(stats.next7Days.map((d) => d.count)).toEqual([1, 0, 0, 0, 0, 0, 1]);
+    // Each day's list is the same rows as its dots.
+    for (const day of stats.next7Days) expect(day.tasks).toHaveLength(day.count);
+    expect(stats.next7Days[0].tasks).toEqual([{ id: "t1", title: "Ship", priority: "HIGH", project }]);
+  });
+
+  it("lists a day's tasks by priority, then title", async () => {
+    prismaMock.task.findMany.mockResolvedValueOnce([] as never).mockResolvedValueOnce([
+      { id: "a", title: "Zebra", priority: "LOW", dueDate: day("2026-11-24"), project },
+      { id: "b", title: "Beta", priority: "HIGH", dueDate: day("2026-11-24"), project },
+      { id: "c", title: "Alpha", priority: "HIGH", dueDate: day("2026-11-24"), project },
+    ] as never);
+
+    const stats = await getStats("me", lagos);
+
+    expect(stats.next7Days[1].tasks.map((t) => t.title)).toEqual(["Alpha", "Beta", "Zebra"]);
+  });
+});
+
+describe("deleted tasks", () => {
+  it("never reach the summary, My tasks or the stats (every task query skips deletedAt)", async () => {
+    prismaMock.user.findUniqueOrThrow.mockResolvedValue({ name: "Alex Morgan" } as never);
+    prismaMock.projectMember.count.mockResolvedValue(0);
+    prismaMock.task.findMany.mockResolvedValue([]);
+    prismaMock.column.findMany.mockResolvedValue([]);
+
+    await getSummary("me", lagos);
+    await getMyTasks("me", lagos);
+    await getStats("me", lagos);
+
+    expect(prismaMock.task.findMany).toHaveBeenCalledTimes(5);
+    for (const [args] of prismaMock.task.findMany.mock.calls) {
+      expect(args?.where).toMatchObject({ deletedAt: null });
+    }
   });
 });
 
@@ -202,5 +234,20 @@ describe("getDashboardProjects", () => {
       members: [],
     });
     expect(listProjects).toHaveBeenCalledWith("me", today);
+  });
+
+  it("puts at-risk projects first, most overdue first, even one the sidebar's order would leave out", async () => {
+    vi.mocked(listProjects).mockResolvedValue([
+      summary("a", { lastOpenedAt: "2026-11-20T00:00:00Z" }),
+      summary("b", { lastOpenedAt: "2026-11-22T00:00:00Z" }),
+      { ...summary("late-1", { lastOpenedAt: "2026-11-21T00:00:00Z" }), overdueCount: 1 },
+      summary("c", {}),
+      summary("d", {}),
+      { ...summary("late-3", {}), overdueCount: 3 },
+    ] as never);
+
+    const rows = await getDashboardProjects("me", lagos);
+
+    expect(rows.map((row) => row.id)).toEqual(["late-3", "late-1", "b", "a", "c"]);
   });
 });

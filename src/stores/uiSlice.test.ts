@@ -5,6 +5,11 @@ import {
   boardFiltersReset,
   boardPriorityFilterChanged,
   dialogClosed,
+  justCreatedCleared,
+  justCreatedScrolled,
+  selectIsJustCreated,
+  selectShouldScrollTo,
+  tasksJustCreated,
   dialogOpened,
   landingMenuClosed,
   landingMenuToggled,
@@ -16,9 +21,6 @@ import {
   selectIsMobileMenuOpen,
   selectOnlyMyTasks,
   selectOpenDialog,
-  selectPendingDeleteTaskIds,
-  taskDeletePending,
-  taskDeleteSettled,
   uiSlice,
 } from "./uiSlice";
 
@@ -30,7 +32,7 @@ describe("uiSlice", () => {
       openDialog: null,
       boardPriorityFilter: "all",
       onlyMyTasks: false,
-      pendingDeleteTaskIds: [],
+      justCreated: { taskIds: [], scrollToId: null },
     });
   });
 
@@ -58,18 +60,6 @@ describe("uiSlice", () => {
     store.dispatch(boardFiltersReset());
     expect(selectBoardPriorityFilter(store.getState())).toBe("all");
     expect(selectOnlyMyTasks(store.getState())).toBe(false);
-  });
-
-  it("keeps each pending delete once, and drops it when settled", () => {
-    const store = makeStore();
-
-    store.dispatch(taskDeletePending("t1"));
-    store.dispatch(taskDeletePending("t1"));
-    store.dispatch(taskDeletePending("t2"));
-    expect(selectPendingDeleteTaskIds(store.getState())).toEqual(["t1", "t2"]);
-
-    store.dispatch(taskDeleteSettled("t1"));
-    expect(selectPendingDeleteTaskIds(store.getState())).toEqual(["t2"]);
   });
 
   it("opens and closes the mobile menu", () => {
@@ -101,5 +91,41 @@ describe("uiSlice", () => {
     first.dispatch(mobileMenuOpened());
 
     expect(selectIsMobileMenuOpen(second.getState())).toBe(false);
+  });
+});
+
+describe("justCreated (the brief highlight on tasks I just created)", () => {
+  it("marks the new tasks, scrolls to the first, and clears each one on its own", () => {
+    const store = makeStore();
+    store.dispatch(tasksJustCreated({ taskIds: ["a", "b"] }));
+    expect(selectIsJustCreated(store.getState(), "a")).toBe(true);
+    expect(selectIsJustCreated(store.getState(), "b")).toBe(true);
+    expect(selectShouldScrollTo(store.getState(), "a")).toBe(true);
+    expect(selectShouldScrollTo(store.getState(), "b")).toBe(false);
+
+    store.dispatch(justCreatedScrolled());
+    expect(selectShouldScrollTo(store.getState(), "a")).toBe(false);
+
+    store.dispatch(justCreatedCleared("a"));
+    expect(selectIsJustCreated(store.getState(), "a")).toBe(false);
+    expect(selectIsJustCreated(store.getState(), "b")).toBe(true);
+  });
+
+  it("highlights without scrolling when asked not to scroll (quick add)", () => {
+    const store = makeStore();
+    store.dispatch(tasksJustCreated({ taskIds: ["a"], scroll: false }));
+    expect(selectIsJustCreated(store.getState(), "a")).toBe(true);
+    expect(store.getState().ui.justCreated.scrollToId).toBeNull();
+  });
+
+  it("replaces the last create's tasks, and is forgotten when the board is left", () => {
+    const store = makeStore();
+    store.dispatch(tasksJustCreated({ taskIds: ["a"] }));
+    store.dispatch(tasksJustCreated({ taskIds: ["c"] }));
+    expect(selectIsJustCreated(store.getState(), "a")).toBe(false);
+    expect(selectShouldScrollTo(store.getState(), "c")).toBe(true);
+
+    store.dispatch(boardFiltersReset());
+    expect(store.getState().ui.justCreated).toEqual({ taskIds: [], scrollToId: null });
   });
 });

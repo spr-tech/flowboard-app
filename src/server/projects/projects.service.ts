@@ -25,7 +25,7 @@ import {
   toMyMembership,
   type Db,
 } from "./projectAccess";
-import { countTakenOpen, taskSelect, toBoardTask } from "@/server/tasks/taskShape";
+import { countTakenOpen, notDeleted, taskSelect, toBoardTask } from "@/server/tasks/taskShape";
 import { toCardOrder } from "@/utilities/helpers/cardOrder";
 import { usesTeamCardOrder, usesTeamColumnOrder } from "@/utilities/helpers/permissions";
 import { recordVisit } from "./projectPins.service";
@@ -78,20 +78,20 @@ export async function listProjects(userId: string, today: string): Promise<Proje
   const projectIds = { in: memberships.map((membership) => membership.project.id) };
   const day = asDay(today);
   const [totals, done, overdue, nextDue, activity] = await Promise.all([
-    prisma.task.groupBy({ by: ["projectId"], where: { projectId: projectIds }, _count: { _all: true } }),
+    prisma.task.groupBy({ by: ["projectId"], where: { projectId: projectIds, ...notDeleted }, _count: { _all: true } }),
     prisma.task.groupBy({
       by: ["projectId"],
-      where: { projectId: projectIds, column: { isDone: true } },
+      where: { projectId: projectIds, column: { isDone: true }, ...notDeleted },
       _count: { _all: true },
     }),
     prisma.task.groupBy({
       by: ["projectId"],
-      where: { projectId: projectIds, completedAt: null, dueDate: { lt: day } },
+      where: { projectId: projectIds, completedAt: null, dueDate: { lt: day }, ...notDeleted },
       _count: { _all: true },
     }),
     prisma.task.groupBy({
       by: ["projectId"],
-      where: { projectId: projectIds, completedAt: null, dueDate: { gte: day } },
+      where: { projectId: projectIds, completedAt: null, dueDate: { gte: day }, ...notDeleted },
       _min: { dueDate: true },
     }),
     prisma.activity.groupBy({ by: ["projectId"], where: { projectId: projectIds }, _max: { createdAt: true } }),
@@ -154,7 +154,7 @@ async function loadDetail(db: Db, userId: string, projectId: string): Promise<Pr
           isDone: true,
           createdAt: true,
           createdBy: { select: { id: true, name: true } },
-          _count: { select: { tasks: true } },
+          _count: { select: { tasks: { where: notDeleted } } },
         },
       },
       // Everyone (sorted by role below); mine is picked out below.
@@ -174,7 +174,7 @@ async function loadDetail(db: Db, userId: string, projectId: string): Promise<Pr
   const members = sortByRole(project.members);
   const [tasks, takenOpenCount] = await Promise.all([
     db.task.findMany({
-      where: { projectId },
+      where: { projectId, ...notDeleted },
       orderBy: [{ columnId: "asc" }, ...positionOrder()],
       // My TaskSeen row, if any: the member "New" badge (newForMe).
       select: { ...taskSelect, seenBy: { where: { userId }, select: { userId: true } } },
