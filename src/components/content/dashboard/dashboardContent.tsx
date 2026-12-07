@@ -16,7 +16,8 @@ import { Greeting } from "./greeting";
 import { MyTasksSection } from "./myTasksSection";
 import { ProjectProgress, TeamActivity } from "./projectsAndActivity";
 import { StatCards } from "./statCards";
-import { CompletedChart, NextSevenDays, OpenWorkByPriority } from "./statsSections";
+import { CompletedChart } from "./completedChart";
+import { NextSevenDays, OpenWorkByPriority } from "./statsSections";
 
 /**
  * /dashboard (docs/designs/app-screens.md, "Dashboard"). The summary decides the page: no
@@ -46,16 +47,14 @@ export default function DashboardContent({ filter }: { filter: DashboardFilter }
             <Skeleton key={card} className="h-32 rounded-card-lg" />
           ))}
         </div>
-        {/* The sections' places, in the same two columns, so nothing jumps when they arrive. */}
-        <DashboardColumns
-          left={[
+        {/* The sections' places, in the same rows, so nothing jumps when they arrive. */}
+        <DashboardRows
+          cards={[
             <Skeleton key="tasks" className="h-96 rounded-card-lg" />,
-            <Skeleton key="done" className="h-56 rounded-card-lg" />,
-          ]}
-          right={[
-            <Skeleton key="projects" className="h-40 rounded-card-lg" />,
-            <Skeleton key="week" className="h-36 rounded-card-lg" />,
-            <Skeleton key="priority" className="h-32 rounded-card-lg" />,
+            <Skeleton key="projects" className="h-96 rounded-card-lg" />,
+            <Skeleton key="week" className="h-44 rounded-card-lg" />,
+            <Skeleton key="priority" className="h-44 rounded-card-lg" />,
+            <Skeleton key="done" className="h-72 rounded-card-lg" />,
             <Skeleton key="activity" className="h-72 rounded-card-lg" />,
           ]}
         />
@@ -91,15 +90,13 @@ export default function DashboardContent({ filter }: { filter: DashboardFilter }
     <div className="flex flex-col gap-6">
       <Greeting summary={summary} hour={new Date().getHours()} />
       <StatCards summary={summary} filter={filter} onFilter={setFilter} />
-      <DashboardColumns
-        left={[
+      <DashboardRows
+        cards={[
           <MyTasksSection key="tasks" day={day} filter={filter} onClearFilter={() => setFilter("all")} />,
-          <CompletedChart key="done" day={day} />,
-        ]}
-        right={[
           <ProjectProgress key="projects" day={day} />,
           <NextSevenDays key="week" day={day} />,
           <OpenWorkByPriority key="priority" day={day} />,
+          <CompletedChart key="done" day={day} />,
           <TeamActivity key="activity" meId={me?.id ?? null} />,
         ]}
       />
@@ -108,28 +105,25 @@ export default function DashboardContent({ filter }: { filter: DashboardFilter }
 }
 
 /**
- * Where each card sits on a phone (one column): My tasks, Next 7 days, Open work by priority,
- * Projects, Completed, Team activity. Indexes: left column first, then right.
+ * Where each card sits on a phone (one column), by its place in DashboardRows: My tasks, Next 7
+ * days, Open work by priority, Projects, Completed, Team activity.
  */
-const PHONE_ORDER = ["order-1", "order-5", "order-4", "order-2", "order-3", "order-6"] as const;
+const PHONE_ORDER = ["order-1", "order-4", "order-2", "order-3", "order-5", "order-6"] as const;
 
 /**
- * Two columns from lg up, each stacking its own cards at their own heights: a short card on one
- * side never leaves a gap under it (the old layout shared grid rows between the two sides). Below
- * lg the column wrappers are display: contents, so every card joins one list in PHONE_ORDER.
+ * Three rows from lg up, each a wide card and a narrow one: My tasks | Projects, Next 7 days | Open
+ * work by priority, Completed | Team activity. The grid stretches both cells of a row and each
+ * card fills its cell, so a row's two cards are the same height. Below lg it's one column in
+ * PHONE_ORDER.
  */
-function DashboardColumns({ left, right }: { left: ReactNode[]; right: ReactNode[] }) {
-  const cell = (node: ReactNode, index: number) => (
-    <div key={index} className={cn("min-w-0 lg:order-none", PHONE_ORDER[index])}>
-      {node}
-    </div>
-  );
+function DashboardRows({ cards }: { cards: ReactNode[] }) {
   return (
-    <div className="flex min-w-0 flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
-      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">{left.map((node, i) => cell(node, i))}</div>
-      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
-        {right.map((node, i) => cell(node, left.length + i))}
-      </div>
+    <div className="flex min-w-0 flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      {cards.map((card, index) => (
+        <div key={index} className={cn("min-w-0 lg:order-none", PHONE_ORDER[index])}>
+          {card}
+        </div>
+      ))}
     </div>
   );
 }

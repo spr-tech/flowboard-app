@@ -217,4 +217,19 @@ describe("getDashboardProjects", () => {
     });
     expect(listProjects).toHaveBeenCalledWith("me", today);
   });
+
+  it("puts at-risk projects first, most overdue first, even one the sidebar's order would leave out", async () => {
+    vi.mocked(listProjects).mockResolvedValue([
+      summary("a", { lastOpenedAt: "2026-11-20T00:00:00Z" }),
+      summary("b", { lastOpenedAt: "2026-11-22T00:00:00Z" }),
+      { ...summary("late-1", { lastOpenedAt: "2026-11-21T00:00:00Z" }), overdueCount: 1 },
+      summary("c", {}),
+      summary("d", {}),
+      { ...summary("late-3", {}), overdueCount: 3 },
+    ] as never);
+
+    const rows = await getDashboardProjects("me", lagos);
+
+    expect(rows.map((row) => row.id)).toEqual(["late-3", "late-1", "b", "a", "c"]);
+  });
 });

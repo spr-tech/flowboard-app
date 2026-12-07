@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
 
 import { Avatar } from "@/components/ui/avatar/avatar";
 import { Button } from "@/components/ui/button/button";
 import { Skeleton } from "@/components/ui/skeleton/skeleton";
 import type { DashboardProject } from "@/models/responses/dashboardResponses";
 import type { DashboardQuery } from "@/models/validations/dashboardValidation";
-import { useDashboardProjects, useTeamActivity } from "@/services/dashboardService";
+import { useDashboardProjects, useDashboardSummary, useTeamActivity } from "@/services/dashboardService";
 import { PROJECT_COLOUR_STYLES } from "@/utilities/constants/projectColours";
 import { describeActivity } from "@/utilities/helpers/activitySentence";
 import { cn } from "@/utilities/helpers/cn";
@@ -25,13 +25,19 @@ export function projectNote(project: DashboardProject, today: string) {
   return parts.length ? parts.join(" · ") : "No upcoming due dates";
 }
 
-/** Up to 5 of my projects with a progress bar in the project's colour. */
+/**
+ * Up to 5 of my projects, at-risk ones (an overdue task) first with an "At risk" pill; the server
+ * orders them. Bars are lime for every project; the square by the name keeps the project colour.
+ * The title's pill counts all my projects (the summary's count), not only the 5 shown.
+ */
 export function ProjectProgress({ day }: { day: DashboardQuery }) {
   const { data, isLoading, isError, refetch } = useDashboardProjects(day);
+  const { data: summary } = useDashboardSummary(day);
   return (
     <DashboardCard
       id="dashboard-projects"
       title="Projects"
+      count={summary && { value: summary.projectCount, srLabel: summary.projectCount === 1 ? "project" : "projects" }}
       action={
         <Link href="/projects" className="text-sm font-semibold text-fg-secondary hover:text-fg-primary">
           View all
@@ -60,7 +66,14 @@ export function ProjectProgress({ day }: { day: DashboardQuery }) {
               <Link href={`/projects/${project.id}`} className="group flex flex-col gap-1.5 rounded-xl">
                 <span className="flex items-center gap-2">
                   <span aria-hidden className={cn("size-2.5 rounded-sm", PROJECT_COLOUR_STYLES[project.colour].fill)} />
-                  <span className="min-w-0 flex-1 truncate font-semibold group-hover:underline">{project.name}</span>
+                  <span className="min-w-0 truncate font-semibold group-hover:underline">{project.name}</span>
+                  {project.overdueCount > 0 && (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-danger/10 px-2 py-0.5 text-xs font-semibold text-danger">
+                      <TriangleAlert aria-hidden className="size-3" />
+                      At risk
+                    </span>
+                  )}
+                  <span className="flex-1" />
                   <span className="text-sm text-fg-secondary">
                     {project.doneCount}/{project.taskCount}
                   </span>
@@ -73,10 +86,7 @@ export function ProjectProgress({ day }: { day: DashboardQuery }) {
                   aria-valuemax={100}
                   className="block h-2 overflow-hidden rounded-full bg-surface-sunken"
                 >
-                  <span
-                    className={cn("block h-full rounded-full", PROJECT_COLOUR_STYLES[project.colour].fill)}
-                    style={{ width: `${percent}%` }}
-                  />
+                  <span className="block h-full rounded-full bg-progress-fill" style={{ width: `${percent}%` }} />
                 </span>
                 <span className="flex items-center justify-between gap-2 text-[13px] text-fg-muted">
                   <span className={cn(project.overdueCount > 0 && "text-danger")}>

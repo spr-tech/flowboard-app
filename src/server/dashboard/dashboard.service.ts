@@ -13,7 +13,7 @@ import type { DashboardQuery } from "@/models/validations/dashboardValidation";
 import { prisma } from "@/server/lib/prisma";
 import { positionOrder } from "@/server/lib/positionOrder";
 import { listProjects } from "@/server/projects/projects.service";
-import { selectSidebarProjects } from "@/utilities/helpers/projectOrder";
+import { atRiskFirst, selectSidebarProjects } from "@/utilities/helpers/projectOrder";
 import { addDays, completedSince, dayRange, daysBetween, dueDay, dueGroup, localDay } from "./dashboardDates";
 import type { Prisma } from "@/lib/generated/prisma";
 import type { ProjectRole } from "@/models/responses/projectResponses";
@@ -193,11 +193,16 @@ export async function getStats(userId: string, { today, tz }: DashboardQuery): P
   };
 }
 
-/** Up to 5 of my projects with progress: the sidebar's order (pinned first, then most recently opened). */
+/**
+ * Up to 5 of my projects with progress. At-risk ones (an overdue task) first, most overdue first,
+ * from all my projects; then the sidebar's order (pinned first, then most recently opened).
+ */
 export async function getDashboardProjects(userId: string, { today }: DashboardQuery): Promise<DashboardProject[]> {
   const projects = await listProjects(userId, today);
-  return selectSidebarProjects(projects, DASHBOARD_PROJECT_ROWS).map(
-    ({ id, name, colour, taskCount, doneCount, overdueCount, nextDueDate, members }) => ({
+  const ordered = atRiskFirst(selectSidebarProjects(projects, projects.length));
+  return ordered
+    .slice(0, DASHBOARD_PROJECT_ROWS)
+    .map(({ id, name, colour, taskCount, doneCount, overdueCount, nextDueDate, members }) => ({
       id,
       name,
       colour,
@@ -206,6 +211,5 @@ export async function getDashboardProjects(userId: string, { today }: DashboardQ
       overdueCount,
       nextDueDate,
       members,
-    })
-  );
+    }));
 }

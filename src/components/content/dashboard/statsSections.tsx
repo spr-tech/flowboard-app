@@ -12,12 +12,14 @@ import { PROJECT_COLOUR_STYLES } from "@/utilities/constants/projectColours";
 import { cn } from "@/utilities/helpers/cn";
 import { DashboardCard } from "./dashboardCard";
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const DOT_LIMIT = 4;
+/** The chosen day's list shows this many tasks, then "and N more". */
+export const DUE_DAY_LIST_LIMIT = 5;
 const PRIORITY_CHIP = { HIGH: "high", MEDIUM: "medium", LOW: "low" } as const;
 
 /** A YYYY-MM-DD day's weekday and date, read as a calendar day (no time zone shifts). */
-const dayParts = (day: string) => {
+export const dayParts = (day: string) => {
   const date = new Date(`${day}T00:00:00Z`);
   return {
     dow: date.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" }),
@@ -27,7 +29,7 @@ const dayParts = (day: string) => {
   };
 };
 
-function useStatsCard(day: DashboardQuery) {
+export function useStatsCard(day: DashboardQuery) {
   const { data, isLoading, isError, refetch } = useDashboardStats(day);
   return { data, isLoading, isError: isError && !data, onRetry: () => void refetch() };
 }
@@ -96,7 +98,10 @@ export function NextSevenDays({ day }: { day: DashboardQuery }) {
   );
 }
 
-/** The chosen day's tasks: title, project and priority; each opens the task on its board. */
+/**
+ * The chosen day's tasks: title, project and priority; each opens the task on its board. Up to 5
+ * (already by priority, so the most important), then "and N more".
+ */
 function DueDayList({ date, tasks }: { date: string; tasks: DueDayTask[] }) {
   const parts = dayParts(date);
   if (tasks.length === 0) {
@@ -106,29 +111,33 @@ function DueDayList({ date, tasks }: { date: string; tasks: DueDayTask[] }) {
       </p>
     );
   }
+  const hidden = tasks.length - DUE_DAY_LIST_LIMIT;
   return (
-    <ul aria-label={`Due on ${parts.long}`} className="flex flex-col divide-y divide-line-subtle">
-      {tasks.map((task) => (
-        <li key={task.id} className="min-w-0">
-          <Link
-            href={`/projects/${task.project.id}?task=${task.id}`}
-            className="flex items-center gap-3 py-2.5 hover:text-fg-link-hover"
-          >
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-sm font-semibold wrap-anywhere">{task.title}</span>
-              <span className="flex min-w-0 items-center gap-1.5 text-xs text-fg-secondary">
-                <span
-                  aria-hidden
-                  className={cn("size-2 shrink-0 rounded-full", PROJECT_COLOUR_STYLES[task.project.colour].fill)}
-                />
-                <span className="truncate">{task.project.name}</span>
+    <div className="flex flex-col gap-1">
+      <ul aria-label={`Due on ${parts.long}`} className="flex flex-col divide-y divide-line-subtle">
+        {tasks.slice(0, DUE_DAY_LIST_LIMIT).map((task) => (
+          <li key={task.id} className="min-w-0">
+            <Link
+              href={`/projects/${task.project.id}?task=${task.id}`}
+              className="flex items-center gap-3 py-2.5 hover:text-fg-link-hover"
+            >
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-sm font-semibold wrap-anywhere">{task.title}</span>
+                <span className="flex min-w-0 items-center gap-1.5 text-xs text-fg-secondary">
+                  <span
+                    aria-hidden
+                    className={cn("size-2 shrink-0 rounded-full", PROJECT_COLOUR_STYLES[task.project.colour].fill)}
+                  />
+                  <span className="truncate">{task.project.name}</span>
+                </span>
               </span>
-            </span>
-            <StatusChip status={PRIORITY_CHIP[task.priority]} />
-          </Link>
-        </li>
-      ))}
-    </ul>
+              <StatusChip status={PRIORITY_CHIP[task.priority]} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {hidden > 0 && <p className="text-sm font-semibold text-fg-secondary">and {hidden} more</p>}
+    </div>
   );
 }
 
@@ -180,80 +189,5 @@ export function OpenWorkByPriority({ day }: { day: DashboardQuery }) {
         </>
       )}
     </DashboardCard>
-  );
-}
-
-const CHART_HEIGHT_PX = 110;
-
-/**
- * My completed tasks per day for 14 days: one series, so no legend (the title names it). Bars sit
- * on the baseline with 2px gaps; today's is lime. Each bar has a hover title, and the same numbers
- * are in a list for screen readers.
- */
-export function CompletedChart({ day }: { day: DashboardQuery }) {
-  const { data, ...state } = useStatsCard(day);
-  const days = data?.completedPerDay ?? [];
-  const total = days.reduce((sum, { count }) => sum + count, 0);
-  const max = Math.max(1, ...days.map(({ count }) => count));
-  return (
-    <DashboardCard
-      id="dashboard-completed"
-      title="Completed, last 14 days"
-      loadingLabel="Loading completed tasks"
-      {...state}
-      skeleton={<Skeleton className="h-32 rounded-2xl" />}
-    >
-      <p className="text-sm text-fg-secondary">
-        <strong className="font-heading text-2xl text-fg-primary">{total}</strong> {total === 1 ? "task" : "tasks"} done
-      </p>
-      {total === 0 ? (
-        // Fourteen empty bars say nothing; the same space says how to fill them.
-        <p
-          className="flex items-center justify-center rounded-2xl bg-surface-page px-6 text-center text-sm text-fg-secondary"
-          style={{ minHeight: CHART_HEIGHT_PX + 24 }}
-        >
-          Tick a task when it&apos;s done, and your progress shows up here.
-        </p>
-      ) : (
-        <CompletedBars days={days} max={max} />
-      )}
-    </DashboardCard>
-  );
-}
-
-/** The 14 bars, the first day and "Today" under them, and the numbers for screen readers. */
-function CompletedBars({ days, max }: { days: { date: string; count: number }[]; max: number }) {
-  return (
-    <>
-      <div
-        aria-hidden
-        className="flex items-end gap-0.5 border-b border-line-subtle"
-        style={{ height: CHART_HEIGHT_PX }}
-      >
-        {days.map(({ date, count }, index) => (
-          <span
-            key={date}
-            title={`${dayParts(date).short}: ${plural(count, "task")}`}
-            className={cn(
-              "flex-1 rounded-t-[4px]",
-              index === days.length - 1 ? "bg-highlight" : "bg-surface-inverse",
-              count === 0 && "opacity-20"
-            )}
-            style={{ height: Math.max(4, Math.round((count / max) * CHART_HEIGHT_PX)) }}
-          />
-        ))}
-      </div>
-      <div aria-hidden className="flex justify-between text-xs text-fg-muted">
-        <span>{days[0] ? dayParts(days[0].date).short : ""}</span>
-        <span>Today</span>
-      </div>
-      <ol className="sr-only">
-        {days.map(({ date, count }) => (
-          <li key={date}>
-            {dayParts(date).long}: {plural(count, "task")} completed
-          </li>
-        ))}
-      </ol>
-    </>
   );
 }
