@@ -84,6 +84,31 @@ describe("a task I just created", () => {
     expect(store.getState().ui.justCreated).toEqual({ taskIds: [], scrollToId: null });
   });
 
+  it("from quick add: highlighted but not scrolled to, so the input stays in view; scrollToNew isn't sent", async () => {
+    const created = boardTask("new", { title: "New one" });
+    const store = await storeWithBoard(() => jsonResponse(201, created));
+    await store.dispatch(
+      tasksService.endpoints.createTask.initiate({
+        projectId: "p1",
+        title: "New one",
+        columnId: "todo",
+        scrollToNew: false,
+      })
+    );
+    const post = vi
+      .mocked(fetch)
+      .mock.calls.map(([r]) => r as Request)
+      .find((r) => r.method === "POST");
+    expect(await post?.json()).toEqual({ title: "New one", columnId: "todo" });
+
+    showCards(store, [created]);
+
+    expect(card("New one")).toHaveClass("animate-just-created");
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    afterHighlight();
+    expect(card("New one")).not.toHaveClass("animate-just-created");
+  });
+
   it("highlights every card of a bulk add together, and scrolls only to the first one sent", async () => {
     const batch = [boardTask("n1", { title: "First" }), boardTask("n2", { title: "Second" })];
     const store = await storeWithBoard(() => jsonResponse(201, { tasks: batch }));

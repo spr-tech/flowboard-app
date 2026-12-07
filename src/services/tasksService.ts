@@ -24,6 +24,11 @@ export type CreateTaskArgs = {
   /** A member's form: 20+ characters, and an optional due date (set once). */
   description?: string | null;
   dueDate?: string | null;
+  /**
+   * Scroll the new card into view (default true). Quick add says false: its input stays open at
+   * the bottom of the column for the next task, so it must stay in view. Not sent.
+   */
+  scrollToNew?: boolean;
 };
 /** "Add tasks in bulk": 1 to 50 tasks, saved all or nothing. No positions: the server hands them out. */
 export type BulkCreateTasksArgs = { projectId: string; tasks: BulkTaskInput[] };
@@ -131,14 +136,14 @@ function patchMyTasks(dispatch: AppDispatch, state: unknown, taskId: string, col
 export const tasksService = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     createTask: builder.mutation<BoardTask, CreateTaskArgs>({
-      query: ({ projectId, ...body }) => ({ url: `/projects/${projectId}/tasks`, method: "POST", body }),
+      query: ({ projectId, scrollToNew, ...body }) => ({ url: `/projects/${projectId}/tasks`, method: "POST", body }),
       invalidatesTags: onSuccess,
-      onQueryStarted: async ({ projectId }, { dispatch, queryFulfilled }) => {
+      onQueryStarted: async ({ projectId, scrollToNew = true }, { dispatch, queryFulfilled }) => {
         try {
           const { data } = await queryFulfilled;
           writeTask(dispatch, projectId, data);
           // Every add-task form comes through here: the new card lights up briefly for me.
-          dispatch(tasksJustCreated([data.id]));
+          dispatch(tasksJustCreated({ taskIds: [data.id], scroll: scrollToNew }));
         } catch {
           // The base query showed why; quick add keeps the text so it can be tried again.
         }
@@ -158,7 +163,7 @@ export const tasksService = baseApi.injectEndpoints({
       onQueryStarted: async (_args, { dispatch, queryFulfilled }) => {
         try {
           const { data } = await queryFulfilled;
-          dispatch(tasksJustCreated(data.tasks.map((task) => task.id)));
+          dispatch(tasksJustCreated({ taskIds: data.tasks.map((task) => task.id) }));
         } catch {
           // The dialog keeps every edit; the error is shown there or toasted.
         }

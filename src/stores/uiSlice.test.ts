@@ -97,7 +97,7 @@ describe("uiSlice", () => {
 describe("justCreated (the brief highlight on tasks I just created)", () => {
   it("marks the new tasks, scrolls to the first, and clears each one on its own", () => {
     const store = makeStore();
-    store.dispatch(tasksJustCreated(["a", "b"]));
+    store.dispatch(tasksJustCreated({ taskIds: ["a", "b"] }));
     expect(selectIsJustCreated(store.getState(), "a")).toBe(true);
     expect(selectIsJustCreated(store.getState(), "b")).toBe(true);
     expect(selectShouldScrollTo(store.getState(), "a")).toBe(true);
@@ -111,10 +111,17 @@ describe("justCreated (the brief highlight on tasks I just created)", () => {
     expect(selectIsJustCreated(store.getState(), "b")).toBe(true);
   });
 
+  it("highlights without scrolling when asked not to scroll (quick add)", () => {
+    const store = makeStore();
+    store.dispatch(tasksJustCreated({ taskIds: ["a"], scroll: false }));
+    expect(selectIsJustCreated(store.getState(), "a")).toBe(true);
+    expect(store.getState().ui.justCreated.scrollToId).toBeNull();
+  });
+
   it("replaces the last create's tasks, and is forgotten when the board is left", () => {
     const store = makeStore();
-    store.dispatch(tasksJustCreated(["a"]));
-    store.dispatch(tasksJustCreated(["c"]));
+    store.dispatch(tasksJustCreated({ taskIds: ["a"] }));
+    store.dispatch(tasksJustCreated({ taskIds: ["c"] }));
     expect(selectIsJustCreated(store.getState(), "a")).toBe(false);
     expect(selectShouldScrollTo(store.getState(), "c")).toBe(true);
 

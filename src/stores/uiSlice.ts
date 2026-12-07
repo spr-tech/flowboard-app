@@ -79,9 +79,13 @@ export const uiSlice = createSlice({
       // Leaving the board ends the highlight too, so coming back never replays it.
       state.justCreated = initialState.justCreated;
     },
-    /** I just created these tasks (in order): highlight them all, scroll to the first. */
-    tasksJustCreated(state, action: PayloadAction<string[]>) {
-      state.justCreated = { taskIds: action.payload, scrollToId: action.payload[0] ?? null };
+    /**
+     * I just created these tasks (in order): highlight them all, and scroll to the first unless
+     * `scroll` is false (quick add, whose input stays open at the bottom of the column).
+     */
+    tasksJustCreated(state, action: PayloadAction<{ taskIds: string[]; scroll?: boolean }>) {
+      const { taskIds, scroll = true } = action.payload;
+      state.justCreated = { taskIds, scrollToId: scroll ? (taskIds[0] ?? null) : null };
     },
     justCreatedScrolled(state) {
       state.justCreated.scrollToId = null;
