@@ -110,6 +110,36 @@ describe("moveTask", () => {
     expect(movedData()?.position).toBe(1500);
   });
 
+  it("re-spaces when dropped between two tied cards (gap of 0), landing between them", async () => {
+    givenTask();
+    // b and c share 2000 (e.g. added in bulk long ago); the database returns them tie-broken.
+    neighbours(["a", 1000], ["b", 2000], ["c", 2000], ["d", 3000]);
+
+    await moveTask("u1", "t1", { columnId: "doing", afterTaskId: "b", beforeTaskId: "c" }, NOW);
+
+    const respaced = prismaMock.task.update.mock.calls
+      .filter(([args]) => args.where.id !== "t1")
+      .map(([args]) => [args.where.id, args.data.position]);
+    expect(respaced).toEqual([
+      ["a", 1000],
+      ["b", 2000],
+      ["c", 3000],
+      ["d", 4000],
+    ]);
+    expect(movedData()?.position).toBe(2500);
+  });
+
+  it("reads the target column in the tie-broken order", async () => {
+    givenTask();
+    neighbours();
+    await moveTask("u1", "t1", { columnId: "doing" }, NOW);
+    expect(prismaMock.task.findMany.mock.calls[0][0]?.orderBy).toEqual([
+      { position: "asc" },
+      { createdAt: "asc" },
+      { id: "asc" },
+    ]);
+  });
+
   it("sets completedAt moving into the done column and writes one task.completed row", async () => {
     givenTask(taskRow(), "done");
     neighbours();

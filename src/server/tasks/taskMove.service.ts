@@ -8,6 +8,7 @@
 //   PUT /api/projects/:projectId/card-order, never this route.
 import type { BoardTask } from "@/models/responses/boardResponses";
 import { ApiError } from "@/server/lib/errors";
+import { positionOrder } from "@/server/lib/positionOrder";
 import { transaction } from "@/server/lib/transaction";
 import { assertCan, type Db } from "@/server/projects/projectAccess";
 import { ActivityAction } from "@/utilities/enums/activityActions";
@@ -52,7 +53,7 @@ export async function moveTask(userId: string, taskId: string, input: MoveInput,
     // The target column's other cards, in the team order.
     const others = await tx.task.findMany({
       where: { columnId: target.id, id: { not: taskId } },
-      orderBy: { position: "asc" },
+      orderBy: positionOrder(),
       select: { id: true, position: true },
     });
     const positions = others.map((other) => other.position);

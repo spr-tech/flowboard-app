@@ -6,12 +6,16 @@ import { Avatar } from "@/components/ui/avatar/avatar";
 import { ButtonLink } from "@/components/ui/button/buttonLink";
 import type { ProjectDetail } from "@/models/responses/projectResponses";
 import { BoardDescription } from "./boardDescription";
+import { BulkTasksButton } from "./bulkTasksButton";
 import { InviteButton } from "./inviteButton";
 import { projectCan } from "@/utilities/helpers/projectPermissions";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-/** Breadcrumb, colour tile, name, description, "N tasks · N done · N members", avatars, Invite (owner), Settings. */
+/**
+ * Breadcrumb, colour tile, name, description, "N tasks · N done · N members", avatars, "Add tasks
+ * in bulk" (owner, managers who can create and assign), Invite, Settings.
+ */
 export function BoardHeader({ project }: { project: ProjectDetail }) {
   const doneColumnIds = new Set(project.columns.filter((column) => column.isDone).map((column) => column.id));
   const doneCount = project.tasks.filter((task) => doneColumnIds.has(task.columnId)).length;
@@ -44,7 +48,7 @@ export function BoardHeader({ project }: { project: ProjectDetail }) {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <span className="flex" aria-label={plural(project.members.length, "member")}>
             {shown.map((member) => (
               <Avatar
@@ -56,6 +60,7 @@ export function BoardHeader({ project }: { project: ProjectDetail }) {
               />
             ))}
           </span>
+          {projectCan(project, null, "task.bulkCreate").allowed && <BulkTasksButton />}
           {projectCan(project, null, "member.invite").allowed && <InviteButton />}
           <ButtonLink
             href={`/projects/${project.id}/settings`}

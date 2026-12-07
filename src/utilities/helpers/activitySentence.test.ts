@@ -28,6 +28,10 @@ describe("activitySentence", () => {
     );
     expect(say("task.completed", { title: "Fix sign-in", to: "Done" })).toBe("Ada Obi moved Fix sign-in to Done");
     expect(say("task.created", { title: "Fix sign-in", column: "To do" })).toBe("Ada Obi created Fix sign-in in To do");
+    expect(say("task.bulk_created", { count: 12, perColumn: [{ column: "To do", count: 12 }] }, { task: null })).toBe(
+      "Ada Obi added 12 tasks"
+    );
+    expect(say("task.bulk_created", { count: 1, perColumn: [] }, { task: null })).toBe("Ada Obi added 1 task");
     expect(say("task.deleted", { title: "Old task" }, { task: null })).toBe("Ada Obi deleted Old task");
     expect(say("task.updated", { fields: ["priority", "dueDate"] })).toBe(
       "Ada Obi changed the priority and due date of Fix sign-in"

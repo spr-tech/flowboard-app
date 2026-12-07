@@ -15,6 +15,7 @@ const widthClasses = {
   sm: "sm:max-w-sm",
   md: "sm:max-w-lg",
   lg: "sm:max-w-2xl",
+  xl: "sm:max-w-4xl",
 } as const;
 
 // As a bottom sheet the panel is full width until md, so the width cap starts there instead.
@@ -22,6 +23,7 @@ const sheetWidthClasses = {
   sm: "md:max-w-sm",
   md: "md:max-w-lg",
   lg: "md:max-w-2xl",
+  xl: "md:max-w-4xl",
 } as const;
 
 // Under md: pinned to the bottom, full width, rounded top corners only, sliding up.
