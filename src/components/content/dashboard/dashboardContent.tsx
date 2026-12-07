@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
@@ -10,8 +10,8 @@ import { useMe } from "@/services/accountService";
 import { useDashboardDay, useDashboardSummary } from "@/services/dashboardService";
 import { useAppDispatch } from "@/stores/hooks";
 import { dialogClosed, dialogOpened } from "@/stores/uiSlice";
+import { cn } from "@/utilities/helpers/cn";
 import type { DashboardFilter } from "@/utilities/helpers/dashboardFilter";
-import { useDelayedFlag } from "@/utilities/hooks/useDelayedFlag";
 import { Greeting } from "./greeting";
 import { MyTasksSection } from "./myTasksSection";
 import { ProjectProgress, TeamActivity } from "./projectsAndActivity";
@@ -29,36 +29,36 @@ export default function DashboardContent({ filter }: { filter: DashboardFilter }
   const day = useDashboardDay();
   const { data: summary, isLoading, isError, refetch } = useDashboardSummary(day);
   const { data: me } = useMe();
-  const showSkeleton = useDelayedFlag(isLoading);
   const setFilter = (next: DashboardFilter) =>
     router.replace(next === "all" ? "/dashboard" : `/dashboard?filter=${next}`, { scroll: false });
 
   // A dialog left open (say, by the browser's back button) mustn't reopen on the next visit.
   useEffect(() => () => void dispatch(dialogClosed()), [dispatch]);
 
+  // Shown at once (no delay): the page is never blank while it loads (fix-dashboard-and-projects).
   if (isLoading) {
     return (
       <SkeletonScreen label="Loading your dashboard" className="flex flex-col gap-6">
-        {showSkeleton && (
-          <>
-            <Skeleton className="h-12 w-72" />
-            <Skeleton className="h-4 w-80" />
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {[0, 1, 2, 3].map((card) => (
-                <Skeleton key={card} className="h-32 rounded-card-lg" />
-              ))}
-            </div>
-            {/* The sections' places, so nothing jumps when they arrive. */}
-            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-              <Skeleton className="h-96 rounded-card-lg" />
-              <div className="flex flex-col gap-5">
-                <Skeleton className="h-40 rounded-card-lg" />
-                <Skeleton className="h-36 rounded-card-lg" />
-                <Skeleton className="h-32 rounded-card-lg" />
-              </div>
-            </div>
-          </>
-        )}
+        <Skeleton className="h-12 w-72 max-w-full" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((card) => (
+            <Skeleton key={card} className="h-32 rounded-card-lg" />
+          ))}
+        </div>
+        {/* The sections' places, in the same two columns, so nothing jumps when they arrive. */}
+        <DashboardColumns
+          left={[
+            <Skeleton key="tasks" className="h-96 rounded-card-lg" />,
+            <Skeleton key="done" className="h-56 rounded-card-lg" />,
+          ]}
+          right={[
+            <Skeleton key="projects" className="h-40 rounded-card-lg" />,
+            <Skeleton key="week" className="h-36 rounded-card-lg" />,
+            <Skeleton key="priority" className="h-32 rounded-card-lg" />,
+            <Skeleton key="activity" className="h-72 rounded-card-lg" />,
+          ]}
+        />
       </SkeletonScreen>
     );
   }
@@ -91,17 +91,44 @@ export default function DashboardContent({ filter }: { filter: DashboardFilter }
     <div className="flex flex-col gap-6">
       <Greeting summary={summary} hour={new Date().getHours()} />
       <StatCards summary={summary} filter={filter} onFilter={setFilter} />
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <MyTasksSection day={day} filter={filter} onClearFilter={() => setFilter("all")} />
-        <div className="flex flex-col gap-5">
-          <ProjectProgress day={day} />
-          <NextSevenDays day={day} />
-          <OpenWorkByPriority day={day} />
-        </div>
-      </div>
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <CompletedChart day={day} />
-        <TeamActivity meId={me?.id ?? null} />
+      <DashboardColumns
+        left={[
+          <MyTasksSection key="tasks" day={day} filter={filter} onClearFilter={() => setFilter("all")} />,
+          <CompletedChart key="done" day={day} />,
+        ]}
+        right={[
+          <ProjectProgress key="projects" day={day} />,
+          <NextSevenDays key="week" day={day} />,
+          <OpenWorkByPriority key="priority" day={day} />,
+          <TeamActivity key="activity" meId={me?.id ?? null} />,
+        ]}
+      />
+    </div>
+  );
+}
+
+/**
+ * Where each card sits on a phone (one column): My tasks, Next 7 days, Open work by priority,
+ * Projects, Completed, Team activity. Indexes: left column first, then right.
+ */
+const PHONE_ORDER = ["order-1", "order-5", "order-4", "order-2", "order-3", "order-6"] as const;
+
+/**
+ * Two columns from lg up, each stacking its own cards at their own heights: a short card on one
+ * side never leaves a gap under it (the old layout shared grid rows between the two sides). Below
+ * lg the column wrappers are display: contents, so every card joins one list in PHONE_ORDER.
+ */
+function DashboardColumns({ left, right }: { left: ReactNode[]; right: ReactNode[] }) {
+  const cell = (node: ReactNode, index: number) => (
+    <div key={index} className={cn("min-w-0 lg:order-none", PHONE_ORDER[index])}>
+      {node}
+    </div>
+  );
+  return (
+    <div className="flex min-w-0 flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
+      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">{left.map((node, i) => cell(node, i))}</div>
+      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
+        {right.map((node, i) => cell(node, left.length + i))}
       </div>
     </div>
   );

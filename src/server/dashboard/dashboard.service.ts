@@ -134,8 +134,9 @@ export async function getMyTasks(userId: string, { today, tz }: DashboardQuery):
     return { myTask, completedDay };
   });
 
-  // Open tasks, plus those completed today (they stay in their group, struck through).
-  const listed = rows.filter(({ completedDay }) => completedDay === null || completedDay === today);
+  // Open tasks only (QA1 B3): a completed task is never Overdue, Due today or This week, the same
+  // rule as the stat cards' counts. It shows under the week's completions instead.
+  const listed = rows.filter(({ completedDay }) => completedDay === null);
   const groups = GROUP_ORDER.map((key) => ({
     key,
     tasks: listed
@@ -160,12 +161,18 @@ export async function getStats(userId: string, { today, tz }: DashboardQuery): P
     }),
     prisma.task.findMany({
       where: { assigneeId: userId, completedAt: null },
-      select: { priority: true, dueDate: true },
+      select: {
+        id: true,
+        title: true,
+        priority: true,
+        dueDate: true,
+        project: { select: { id: true, name: true, colour: true } },
+      },
+      orderBy: [{ dueDate: "asc" }, { title: "asc" }],
     }),
   ]);
 
   const completedDays = completed.map(({ completedAt }) => (completedAt ? localDay(completedAt, tz) : ""));
-  const dueDays = open.map(({ dueDate }) => (dueDate ? dueDay(dueDate) : null));
   const openByPriority = { HIGH: 0, MEDIUM: 0, LOW: 0 };
   for (const { priority } of open) openByPriority[priority] += 1;
 
@@ -175,7 +182,14 @@ export async function getStats(userId: string, { today, tz }: DashboardQuery): P
       count: completedDays.filter((day) => day === date).length,
     })),
     openByPriority,
-    next7Days: dayRange(today, 7).map((date) => ({ date, count: dueDays.filter((day) => day === date).length })),
+    // The dots and the day's list are the same rows, so a dot always has a task to show.
+    next7Days: dayRange(today, 7).map((date) => {
+      const tasks = open
+        .filter((task) => task.dueDate && dueDay(task.dueDate) === date)
+        .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || a.title.localeCompare(b.title))
+        .map(({ id, title, priority, project }) => ({ id, title, priority, project }));
+      return { date, count: tasks.length, tasks };
+    }),
   };
 }
 

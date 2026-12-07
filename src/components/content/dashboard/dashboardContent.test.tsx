@@ -73,13 +73,27 @@ const activity = [
 const stats: DashboardStats = {
   completedPerDay: Array.from({ length: 14 }, (_, i) => ({ date: addDays(i - 13), count: i === 13 ? 2 : 0 })),
   openByPriority: { HIGH: 1, MEDIUM: 1, LOW: 1 },
-  next7Days: Array.from({ length: 7 }, (_, i) => ({ date: addDays(i), count: i === 0 ? 1 : 0 })),
+  next7Days: Array.from({ length: 7 }, (_, i) => ({
+    date: addDays(i),
+    count: i === 0 ? 1 : 0,
+    tasks:
+      i === 0
+        ? [
+            {
+              id: "t2",
+              title: "Review pricing",
+              priority: "HIGH" as const,
+              project: { id: "p1", name: "Website relaunch", colour: "vermilion" as const },
+            },
+          ]
+        : [],
+  })),
 };
 /** A project but no tasks: what a new owner sees after creating their first board. */
 const emptyStats: DashboardStats = {
   completedPerDay: stats.completedPerDay.map(({ date }) => ({ date, count: 0 })),
   openByPriority: { HIGH: 0, MEDIUM: 0, LOW: 0 },
-  next7Days: stats.next7Days.map(({ date }) => ({ date, count: 0 })),
+  next7Days: stats.next7Days.map(({ date }) => ({ date, count: 0, tasks: [] })),
 };
 const noTasks: MyTasksResponse = { groups: [], completedThisWeek: [] };
 const myProjects = [
@@ -229,6 +243,69 @@ describe("DashboardContent", () => {
       "false"
     );
     expect(screen.getByText("Review pricing")).not.toHaveClass("line-through");
+  });
+});
+
+describe("DashboardContent: Next 7 days", () => {
+  const strip = () => screen.findByRole("region", { name: "Next 7 days" });
+
+  it("a day is a button; it lists that day's tasks (the same rows as its dots), and again closes them", async () => {
+    mockDashboard();
+    renderDashboard();
+    const card = await strip();
+
+    const today = await within(card).findByRole("button", { name: /^Today, .*: 1 task due$/ });
+    expect(today).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(today);
+
+    expect(today).toHaveAttribute("aria-pressed", "true");
+    const list = within(card).getByRole("list", { name: /^Due on / });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+    expect(list).toHaveTextContent("Review pricing");
+    expect(list).toHaveTextContent("Website relaunch");
+    expect(within(list).getByRole("link")).toHaveAttribute("href", "/projects/p1?task=t2");
+
+    await userEvent.click(today);
+    expect(within(card).queryByRole("list", { name: /^Due on / })).not.toBeInTheDocument();
+  });
+
+  it("a day with nothing due says so, and another day switches the list", async () => {
+    mockDashboard();
+    renderDashboard();
+    const card = await strip();
+    const days = await within(card).findAllByRole("button", { pressed: false });
+
+    await userEvent.click(days[0]);
+    await userEvent.click(days[1]);
+
+    expect(days[0]).toHaveAttribute("aria-pressed", "false");
+    expect(days[1]).toHaveAttribute("aria-pressed", "true");
+    expect(within(card).getByRole("status")).toHaveTextContent(/^Nothing due on \w{3} \d{1,2}$/);
+  });
+});
+
+describe("DashboardContent: layout", () => {
+  it("shows the page's skeleton straight away while the summary loads (never a blank page)", () => {
+    mockFetch(() => new Promise<Response>(() => {}));
+    renderDashboard();
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading your dashboard");
+    expect(document.querySelectorAll(".skeleton").length).toBeGreaterThan(6);
+  });
+
+  it("orders the cards for one column (phones): My tasks, Next 7 days, priority, Projects, Completed, activity", async () => {
+    mockDashboard();
+    renderDashboard();
+    await screen.findByRole("region", { name: "Team activity" });
+
+    const order = (name: string | RegExp) =>
+      [...(screen.getByRole("region", { name }).parentElement?.classList ?? [])].find((c) => /^order-\d$/.test(c));
+    expect(order("My tasks")).toBe("order-1");
+    expect(order("Next 7 days")).toBe("order-2");
+    expect(order(/Open work/)).toBe("order-3");
+    expect(order("Projects")).toBe("order-4");
+    expect(order(/Completed/)).toBe("order-5");
+    expect(order("Team activity")).toBe("order-6");
   });
 });
 

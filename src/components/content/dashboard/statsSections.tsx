@@ -1,13 +1,20 @@
 "use client";
 
+import { useState } from "react";
+import Link from "next/link";
+
 import { Skeleton } from "@/components/ui/skeleton/skeleton";
+import { StatusChip } from "@/components/ui/chip/statusChip";
+import type { DueDayTask } from "@/models/responses/dashboardResponses";
 import type { DashboardQuery } from "@/models/validations/dashboardValidation";
 import { useDashboardStats } from "@/services/dashboardService";
+import { PROJECT_COLOUR_STYLES } from "@/utilities/constants/projectColours";
 import { cn } from "@/utilities/helpers/cn";
 import { DashboardCard } from "./dashboardCard";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const DOT_LIMIT = 4;
+const PRIORITY_CHIP = { HIGH: "high", MEDIUM: "medium", LOW: "low" } as const;
 
 /** A YYYY-MM-DD day's weekday and date, read as a calendar day (no time zone shifts). */
 const dayParts = (day: string) => {
@@ -25,10 +32,16 @@ function useStatsCard(day: DashboardQuery) {
   return { data, isLoading, isError: isError && !data, onRetry: () => void refetch() };
 }
 
-/** Seven days from today, one dot per task of mine due that day; today is dark. */
+/**
+ * Seven days from today, one dot per task of mine due that day; today is dark. Each day is a
+ * button: it lists that day's tasks below the strip (from the same rows as the dots), and again
+ * closes the list.
+ */
 export function NextSevenDays({ day }: { day: DashboardQuery }) {
   const { data, ...state } = useStatsCard(day);
+  const [selected, setSelected] = useState<string | null>(null);
   const nothingDue = data ? data.next7Days.every(({ count }) => count === 0) : false;
+  const chosen = data?.next7Days.find(({ date }) => date === selected) ?? null;
   return (
     <DashboardCard
       id="dashboard-next-7"
@@ -47,29 +60,75 @@ export function NextSevenDays({ day }: { day: DashboardQuery }) {
         {data?.next7Days.map(({ date, count }, index) => {
           const parts = dayParts(date);
           const isToday = index === 0;
+          const isSelected = date === selected;
           return (
-            <li
-              key={date}
-              aria-label={`${isToday ? "Today, " : ""}${parts.long}: ${plural(count, "task")} due`}
-              className={cn(
-                "flex flex-col items-center gap-1 rounded-2xl py-2.5",
-                isToday ? "bg-surface-inverse text-fg-on-inverse" : "bg-surface-page"
-              )}
-            >
-              <span className="text-[11px] font-semibold opacity-80">{parts.dow}</span>
-              <span className="font-heading text-lg font-bold">{parts.date}</span>
-              <span aria-hidden className="flex h-2 items-center gap-0.5">
-                {Array.from({ length: Math.min(count, DOT_LIMIT) }, (_, dot) => (
-                  <span key={dot} className={cn("size-1.5 rounded-full", isToday ? "bg-highlight" : "bg-primary")} />
-                ))}
-                {count > DOT_LIMIT && <span className="text-[10px] leading-none font-bold">+</span>}
-              </span>
+            <li key={date} className="min-w-0">
+              <button
+                type="button"
+                aria-pressed={isSelected}
+                aria-label={`${isToday ? "Today, " : ""}${parts.long}: ${plural(count, "task")} due`}
+                onClick={() => setSelected(isSelected ? null : date)}
+                className={cn(
+                  "flex w-full cursor-pointer flex-col items-center gap-1 rounded-2xl py-2.5 outline-none focus-visible:ring-4 focus-visible:ring-focus",
+                  isToday ? "bg-surface-inverse text-fg-on-inverse" : "bg-surface-page hover:bg-surface-sunken",
+                  isSelected && "ring-2 ring-fg-primary ring-offset-2 ring-offset-surface-card"
+                )}
+              >
+                <span className="text-[11px] font-semibold opacity-80">{parts.dow}</span>
+                <span className="font-heading text-lg font-bold">{parts.date}</span>
+                <span aria-hidden className="flex h-2 items-center gap-0.5">
+                  {Array.from({ length: Math.min(count, DOT_LIMIT) }, (_, dot) => (
+                    <span key={dot} className={cn("size-1.5 rounded-full", isToday ? "bg-highlight" : "bg-primary")} />
+                  ))}
+                  {count > DOT_LIMIT && <span className="text-[10px] leading-none font-bold">+</span>}
+                </span>
+              </button>
             </li>
           );
         })}
       </ol>
-      {nothingDue && <p className="text-sm text-fg-secondary">Nothing due this week.</p>}
+      {chosen ? (
+        <DueDayList date={chosen.date} tasks={chosen.tasks} />
+      ) : (
+        nothingDue && <p className="text-sm text-fg-secondary">Nothing due this week.</p>
+      )}
     </DashboardCard>
+  );
+}
+
+/** The chosen day's tasks: title, project and priority; each opens the task on its board. */
+function DueDayList({ date, tasks }: { date: string; tasks: DueDayTask[] }) {
+  const parts = dayParts(date);
+  if (tasks.length === 0) {
+    return (
+      <p role="status" className="text-sm text-fg-secondary">
+        Nothing due on {parts.dow} {parts.date}
+      </p>
+    );
+  }
+  return (
+    <ul aria-label={`Due on ${parts.long}`} className="flex flex-col divide-y divide-line-subtle">
+      {tasks.map((task) => (
+        <li key={task.id} className="min-w-0">
+          <Link
+            href={`/projects/${task.project.id}?task=${task.id}`}
+            className="flex items-center gap-3 py-2.5 hover:text-fg-link-hover"
+          >
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-sm font-semibold wrap-anywhere">{task.title}</span>
+              <span className="flex min-w-0 items-center gap-1.5 text-xs text-fg-secondary">
+                <span
+                  aria-hidden
+                  className={cn("size-2 shrink-0 rounded-full", PROJECT_COLOUR_STYLES[task.project.colour].fill)}
+                />
+                <span className="truncate">{task.project.name}</span>
+              </span>
+            </span>
+            <StatusChip status={PRIORITY_CHIP[task.priority]} />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

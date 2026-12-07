@@ -79,15 +79,18 @@ export function MyTaskRow({ task, today, isReadOnly = false }: MyTaskRowProps) {
       )}
       <span className="min-w-0 flex-1">
         <span className={cn("block truncate font-semibold", isDone && "text-fg-muted line-through")}>{task.title}</span>
-        <span className="flex items-center gap-1.5 text-[13px] text-fg-muted">
-          <span aria-hidden className={cn("size-2 rounded-full", PROJECT_COLOUR_STYLES[task.project.colour].fill)} />
-          {task.project.name}
+        <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-fg-muted">
+          <span
+            aria-hidden
+            className={cn("size-2 shrink-0 rounded-full", PROJECT_COLOUR_STYLES[task.project.colour].fill)}
+          />
+          <span className="truncate">{task.project.name}</span>
         </span>
       </span>
       <StatusChip status={PRIORITY_CHIP[task.priority]} />
       <span
         className={cn(
-          "w-24 shrink-0 text-right text-[13px] font-semibold",
+          "w-20 shrink-0 text-right text-[13px] font-semibold sm:w-24",
           due.isLate && !isDone ? "text-danger" : "text-fg-secondary"
         )}
       >

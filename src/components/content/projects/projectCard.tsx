@@ -23,7 +23,9 @@ export function ProjectCard({ project, today, pinnedCount }: ProjectCardProps) {
   const hiddenMembers = memberCount - members.length;
 
   return (
-    <div className="relative flex">
+    // w-full: the card fills its grid cell. Without it the card was a flex item sized to its own
+    // text, so a long name made a wider card than a short one (QA1 B8).
+    <div className="relative flex w-full min-w-0">
       <Link
         href={`/projects/${id}`}
         className="flex min-h-[260px] min-w-0 flex-1 flex-col rounded-card-lg border border-line-subtle bg-surface-card p-[22px] transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0"
@@ -45,7 +47,10 @@ export function ProjectCard({ project, today, pinnedCount }: ProjectCardProps) {
           )}
         </div>
 
-        <h2 className="mt-[18px] mb-1 text-2xl font-bold tracking-tight wrap-break-word">{name}</h2>
+        {/* Two lines at most; the whole name is in the hover title, and screen readers read it all. */}
+        <h2 title={name} className="mt-[18px] mb-1 line-clamp-2 text-2xl font-bold tracking-tight wrap-anywhere">
+          {name}
+        </h2>
         {project.description && (
           <p className="mb-1 line-clamp-2 text-sm text-fg-secondary wrap-break-word">{project.description}</p>
         )}

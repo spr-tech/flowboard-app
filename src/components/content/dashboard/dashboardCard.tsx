@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button/button";
 import { cn } from "@/utilities/helpers/cn";
-import { useDelayedFlag } from "@/utilities/hooks/useDelayedFlag";
 
 type DashboardCardProps = {
   id: string;
@@ -28,7 +27,6 @@ type DashboardCardProps = {
  */
 export function DashboardCard(props: DashboardCardProps) {
   const { id, title, action, loadingLabel, isLoading, isError, onRetry, skeleton, children, className } = props;
-  const showSkeleton = useDelayedFlag(isLoading);
 
   return (
     <section
@@ -47,7 +45,8 @@ export function DashboardCard(props: DashboardCardProps) {
           <p role="status" className="sr-only">
             {loadingLabel}
           </p>
-          {showSkeleton && skeleton}
+          {/* At once, not after a delay: a card is never an empty box while it loads. */}
+          {skeleton}
         </>
       ) : isError ? (
         <div className="flex flex-col items-start gap-3">

@@ -12,7 +12,7 @@ export function partOfDay(hour: number) {
 export function Greeting({ summary, hour }: { summary: DashboardSummary; hour: number }) {
   return (
     <header>
-      <h1 className="text-display-section leading-none font-extrabold tracking-tighter">
+      <h1 className="text-display-section leading-none font-extrabold tracking-tighter wrap-anywhere">
         {partOfDay(hour)}
         {summary.firstName ? (
           <>

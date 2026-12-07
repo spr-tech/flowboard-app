@@ -16,7 +16,7 @@ export function ProjectGridSkeleton({ showShapes }: { showShapes: boolean }) {
   return (
     <SkeletonScreen label="Loading your projects">
       {showShapes && (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-5">
           {Array.from({ length: CARD_COUNT }, (_, index) => (
             <div
               key={index}

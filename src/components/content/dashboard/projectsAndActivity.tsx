@@ -163,7 +163,8 @@ export function TeamActivity({ meId }: { meId: string | null }) {
               return (
                 <li key={item.id} className="flex items-start gap-3">
                   <Avatar name={item.actor.name ?? "?"} imageUrl={item.actor.image} size="md" />
-                  <span className="min-w-0 flex-1 text-sm">
+                  {/* wrap-anywhere: a 100-character word in a task title wraps instead of widening the page. */}
+                  <span className="min-w-0 flex-1 text-sm wrap-anywhere">
                     <span className="text-fg-secondary">
                       <strong className="text-fg-primary">{actor}</strong> {text}
                       {target && <strong className="font-semibold text-fg-primary"> {target}</strong>}
