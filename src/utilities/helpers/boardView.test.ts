@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import type { BoardTask } from "@/models/responses/boardResponses";
-import { columnTasks, dropNeighbours, dueChip, orderedColumn, reorderedColumn, type BoardFilters } from "./boardView";
+import {
+  columnTasks,
+  dropNeighbours,
+  dueChip,
+  finishedLate,
+  orderedColumn,
+  reorderedColumn,
+  type BoardFilters,
+} from "./boardView";
 
 const task = (id: string, overrides: Partial<BoardTask> = {}): BoardTask => ({
   id,
@@ -20,7 +28,7 @@ const task = (id: string, overrides: Partial<BoardTask> = {}): BoardTask => ({
   ...overrides,
 });
 
-const none: BoardFilters = { priority: "all", onlyMine: false, meId: "me", hiddenIds: [] };
+const none: BoardFilters = { priority: "all", onlyMine: false, meId: "me" };
 const ids = (tasks: BoardTask[]) => tasks.map((t) => t.id);
 
 describe("columnTasks", () => {
@@ -39,10 +47,6 @@ describe("columnTasks", () => {
     expect(ids(columnTasks(tasks, "todo", { ...none, priority: "HIGH" }))).toEqual(["c", "b"]);
     expect(ids(columnTasks(tasks, "todo", { ...none, onlyMine: true }))).toEqual(["b"]);
     expect(ids(columnTasks(tasks, "todo", { ...none, onlyMine: true, meId: null }))).toEqual([]);
-  });
-
-  it("hides tasks waiting out their Undo window", () => {
-    expect(ids(columnTasks(tasks, "todo", { ...none, hiddenIds: ["c"] }))).toEqual(["a", "b"]);
   });
 });
 
@@ -78,10 +82,12 @@ describe("my own card order", () => {
   const tasks = [task("a", { position: 1000 }), task("b", { position: 2000 }), task("c", { position: 3000 })];
 
   it("shows my order, with a new card at its team position, and filters after ordering", () => {
-    const withNew = [...tasks, task("n", { position: 1500 })];
+    const withNew = [...tasks, task("n", { position: 1500 })].map((t) =>
+      t.id === "a" ? { ...t, priority: "LOW" as const } : t
+    );
     expect(ids(orderedColumn(withNew, "todo", { todo: ["c", "a", "b"] }))).toEqual(["c", "a", "n", "b"]);
     expect(
-      ids(columnTasks(withNew, "todo", { ...none, cardOrder: { todo: ["c", "a", "b"] }, hiddenIds: ["a"] }))
+      ids(columnTasks(withNew, "todo", { ...none, cardOrder: { todo: ["c", "a", "b"] }, priority: "MEDIUM" }))
     ).toEqual(["c", "n", "b"]);
   });
 
@@ -115,5 +121,19 @@ describe("orderedColumn: ties and personal order", () => {
 
     expect(ids(orderedColumn(team, "todo", cardOrder))).toEqual(["C", "D", "E", "F", "A", "B"]);
     expect(cardOrder.todo).toEqual(stored);
+  });
+});
+
+describe("finishedLate (tests run in America/New_York)", () => {
+  it("is true only when finished after the due day, in my own zone", () => {
+    // 1 Dec 23:30 in New York is already 2 Dec in UTC: still on time for a 1 Dec due date.
+    expect(finishedLate("2026-12-01", "2026-12-02T04:30:00.000Z")).toBe(false);
+    expect(finishedLate("2026-12-01", "2026-12-02T15:00:00.000Z")).toBe(true);
+    expect(finishedLate("2026-12-05", "2026-12-02T15:00:00.000Z")).toBe(false);
+  });
+
+  it("is false without a due date or a completion", () => {
+    expect(finishedLate(null, "2026-12-02T15:00:00.000Z")).toBe(false);
+    expect(finishedLate("2026-12-01", null)).toBe(false);
   });
 });

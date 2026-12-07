@@ -5,7 +5,7 @@ import type { BoardFilters } from "@/utilities/helpers/boardView";
 import { dropNeighbours } from "@/utilities/helpers/boardView";
 import { boardAnnouncements, collisionByKind, resolveDrop } from "./boardDnd";
 
-const filters: BoardFilters = { priority: "all", onlyMine: false, meId: null, hiddenIds: [] };
+const filters: BoardFilters = { priority: "all", onlyMine: false, meId: null };
 const project = {
   tasks: [
     boardTask("a", { position: 1000 }),

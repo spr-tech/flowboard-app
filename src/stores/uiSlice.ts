@@ -28,12 +28,6 @@ export type UiState = {
   /** Board filters: reset when the board is left, so another project never opens filtered. */
   boardPriorityFilter: BoardPriorityFilter;
   onlyMyTasks: boolean;
-  /**
-   * Tasks deleted but still inside their Undo window. The board and drawer hide them, so a
-   * refetch during the window (focus, mount) can't bring them back. Removed when the delete
-   * request finishes or fails, or Undo is clicked.
-   */
-  pendingDeleteTaskIds: string[];
 };
 
 const initialState: UiState = {
@@ -42,7 +36,6 @@ const initialState: UiState = {
   openDialog: null,
   boardPriorityFilter: "all",
   onlyMyTasks: false,
-  pendingDeleteTaskIds: [],
 };
 
 export const uiSlice = createSlice({
@@ -78,12 +71,6 @@ export const uiSlice = createSlice({
       state.boardPriorityFilter = "all";
       state.onlyMyTasks = false;
     },
-    taskDeletePending(state, action: PayloadAction<string>) {
-      if (!state.pendingDeleteTaskIds.includes(action.payload)) state.pendingDeleteTaskIds.push(action.payload);
-    },
-    taskDeleteSettled(state, action: PayloadAction<string>) {
-      state.pendingDeleteTaskIds = state.pendingDeleteTaskIds.filter((id) => id !== action.payload);
-    },
   },
   selectors: {
     selectIsMobileMenuOpen: (state) => state.isMobileMenuOpen,
@@ -91,7 +78,6 @@ export const uiSlice = createSlice({
     selectOpenDialog: (state) => state.openDialog,
     selectBoardPriorityFilter: (state) => state.boardPriorityFilter,
     selectOnlyMyTasks: (state) => state.onlyMyTasks,
-    selectPendingDeleteTaskIds: (state) => state.pendingDeleteTaskIds,
   },
 });
 
@@ -105,8 +91,6 @@ export const {
   boardPriorityFilterChanged,
   onlyMyTasksToggled,
   boardFiltersReset,
-  taskDeletePending,
-  taskDeleteSettled,
 } = uiSlice.actions;
 export const {
   selectIsMobileMenuOpen,
@@ -114,5 +98,4 @@ export const {
   selectOpenDialog,
   selectBoardPriorityFilter,
   selectOnlyMyTasks,
-  selectPendingDeleteTaskIds,
 } = uiSlice.selectors;

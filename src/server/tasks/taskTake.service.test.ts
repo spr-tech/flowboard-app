@@ -42,6 +42,7 @@ describe("takeTask", () => {
         assigneeId: "sam",
         takenFromPoolAt: { not: null },
         column: { isDone: false },
+        deletedAt: null,
       },
     });
   });

@@ -243,19 +243,37 @@ export const tasksService = baseApi.injectEndpoints({
       },
     }),
 
-    /** Sent when a delete's Undo window closes (see useDeleteTask); then the task leaves the board. */
+    /**
+     * Sent at once (see useDeleteTask): the card leaves the board straight away and comes back
+     * if the server refuses. The server only hides the task (soft delete), so Undo can restore it.
+     */
     deleteTask: builder.mutation<DeletedResponse, DeleteTaskArgs>({
       query: ({ taskId }) => ({ url: `/tasks/${taskId}`, method: "DELETE" }),
       invalidatesTags: onSuccess,
       onQueryStarted: async ({ projectId, taskId }, { dispatch, queryFulfilled }) => {
+        const patch = patchBoard(dispatch, projectId, (tasks) => {
+          const index = tasks.findIndex((task) => task.id === taskId);
+          if (index >= 0) tasks.splice(index, 1);
+        });
         try {
           await queryFulfilled;
-          patchBoard(dispatch, projectId, (tasks) => {
-            const index = tasks.findIndex((task) => task.id === taskId);
-            if (index >= 0) tasks.splice(index, 1);
-          });
         } catch {
-          // The task stays on the board; the base query showed why.
+          // The task comes back; the base query showed why.
+          patch.undo();
+        }
+      },
+    }),
+
+    /** Undo a delete: the server returns the task, which goes back on the board where it was. */
+    restoreTask: builder.mutation<BoardTask, TaskArgs>({
+      query: ({ taskId }) => ({ url: `/tasks/${taskId}/restore`, method: "POST" }),
+      invalidatesTags: onSuccess,
+      onQueryStarted: async ({ projectId }, { dispatch, queryFulfilled }) => {
+        try {
+          const { data } = await queryFulfilled;
+          writeTask(dispatch, projectId, data);
+        } catch {
+          // Too late, or not allowed: the base query showed why.
         }
       },
     }),
@@ -268,6 +286,7 @@ export const {
   useUpdateTaskMutation,
   useMoveTaskMutation,
   useDeleteTaskMutation,
+  useRestoreTaskMutation,
   useTakeTaskMutation,
   useMarkTaskSeenMutation,
 } = tasksService;

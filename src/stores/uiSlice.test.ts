@@ -16,9 +16,6 @@ import {
   selectIsMobileMenuOpen,
   selectOnlyMyTasks,
   selectOpenDialog,
-  selectPendingDeleteTaskIds,
-  taskDeletePending,
-  taskDeleteSettled,
   uiSlice,
 } from "./uiSlice";
 
@@ -30,7 +27,6 @@ describe("uiSlice", () => {
       openDialog: null,
       boardPriorityFilter: "all",
       onlyMyTasks: false,
-      pendingDeleteTaskIds: [],
     });
   });
 
@@ -58,18 +54,6 @@ describe("uiSlice", () => {
     store.dispatch(boardFiltersReset());
     expect(selectBoardPriorityFilter(store.getState())).toBe("all");
     expect(selectOnlyMyTasks(store.getState())).toBe(false);
-  });
-
-  it("keeps each pending delete once, and drops it when settled", () => {
-    const store = makeStore();
-
-    store.dispatch(taskDeletePending("t1"));
-    store.dispatch(taskDeletePending("t1"));
-    store.dispatch(taskDeletePending("t2"));
-    expect(selectPendingDeleteTaskIds(store.getState())).toEqual(["t1", "t2"]);
-
-    store.dispatch(taskDeleteSettled("t1"));
-    expect(selectPendingDeleteTaskIds(store.getState())).toEqual(["t2"]);
   });
 
   it("opens and closes the mobile menu", () => {

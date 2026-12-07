@@ -28,7 +28,7 @@ export function TaskHistory({ taskId, meId }: { taskId: string; meId: string | n
       ) : (
         <ol className="flex flex-col gap-2">
           {items.map((item) => {
-            const { actor, text, target, detail } = describeActivity(item, meId, true);
+            const { actor, text, target, detail } = describeActivity(item, meId);
             return (
               <li key={item.id} className="text-sm text-fg-secondary">
                 <span className="font-semibold text-fg-primary">{actor}</span> {text}

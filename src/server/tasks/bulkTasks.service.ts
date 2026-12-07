@@ -11,7 +11,7 @@ import { transaction } from "@/server/lib/transaction";
 import { assertCan, permissionContext, requireMember, type Db } from "@/server/projects/projectAccess";
 import { ActivityAction } from "@/utilities/enums/activityActions";
 import { positionBetween } from "@/utilities/helpers/position";
-import { dayToDate, taskSelect, toBoardTask } from "./taskShape";
+import { dayToDate, notDeleted, taskSelect, toBoardTask } from "./taskShape";
 
 type BulkColumn = { id: string; name: string; isDone: boolean };
 
@@ -74,7 +74,7 @@ export async function bulkCreateTasks(
     const nextBelow = new Map<string, number | null>();
     for (const columnId of distinct(tasks.map((task) => task.columnId))) {
       const last = await tx.task.findFirst({
-        where: { columnId },
+        where: { columnId, ...notDeleted },
         orderBy: positionOrder("desc"),
         select: { position: true },
       });

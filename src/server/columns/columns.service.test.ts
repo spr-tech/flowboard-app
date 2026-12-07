@@ -175,7 +175,7 @@ describe("moveColumn (team order)", () => {
 
   it("a manager with deleteColumns deletes a column but never the done column (owner's call)", async () => {
     asRole(manager({ deleteColumns: true }), done);
-    await expect(deleteColumn("kim", "done", { moveTasksTo: "todo" })).rejects.toMatchObject({
+    await expect(deleteColumn("kim", "done", { moveTasksTo: "todo", newDoneColumnId: null })).rejects.toMatchObject({
       status: 403,
       code: "OWNER_ONLY",
     });
@@ -268,29 +268,90 @@ describe("deleteColumn", () => {
     expect(prismaMock.column.delete).toHaveBeenCalledWith({ where: { id: "doing" } });
   });
 
-  it("deleting the done column hands the flag to the column the tasks went to, keeping them completed", async () => {
-    const completedAt = new Date("2026-11-20T00:00:00Z");
-    asRole(owner, done);
-    prismaMock.task.findMany.mockResolvedValue([{ id: "a", completedAt }] as never);
-    prismaMock.task.findFirst.mockResolvedValue(null);
-    prismaMock.column.findFirst.mockResolvedValue(null); // the old done column is already gone
+  it("a manager with deleteColumns can't delete the done column, even with a choice (403)", async () => {
+    asRole(manager({ deleteColumns: true }), done);
 
-    await deleteColumn("demo", "done", { moveTasksTo: "todo" }, NOW);
-
-    expect(prismaMock.task.update.mock.calls[0][0].data).toEqual({ columnId: "todo", position: 1000, completedAt });
-    expect(prismaMock.column.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "todo" }, data: { isDone: true } })
-    );
+    await expect(deleteColumn("kim", "done", { moveTasksTo: "todo", newDoneColumnId: "todo" })).rejects.toMatchObject({
+      status: 403,
+      code: "OWNER_ONLY",
+      message: "Only the owner can delete the done column.",
+    });
+    expect(prismaMock.column.delete).not.toHaveBeenCalled();
   });
 
-  it("deleting the done column with its tasks makes the last remaining column the done column", async () => {
+  it("refuses to delete the done column without a choice of the next one (400), and never picks one", async () => {
     asRole(owner, done);
-    prismaMock.column.findFirst.mockResolvedValue(null);
 
-    await deleteColumn("demo", "done", { confirmName: "Done" }, NOW);
+    await expect(deleteColumn("demo", "done", { moveTasksTo: "todo" }, NOW)).rejects.toMatchObject({
+      status: 400,
+      code: "DONE_COLUMN_CHOICE_REQUIRED",
+      fields: { newDoneColumnId: expect.any(String) },
+    });
+    await expect(deleteColumn("demo", "done", { confirmName: "Done" }, NOW)).rejects.toMatchObject({ status: 400 });
+    expect(prismaMock.column.delete).not.toHaveBeenCalled();
+    expect(prismaMock.column.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses a choice that isn't another column on the board", async () => {
+    asRole(owner, done);
+
+    await expect(
+      deleteColumn("demo", "done", { confirmName: "Done", newDoneColumnId: "done" }, NOW)
+    ).rejects.toMatchObject({ status: 400, code: "COLUMN_NOT_FOUND" });
+  });
+
+  it("No done column: deletes it and leaves the project with none, completing nothing", async () => {
+    asRole(owner, done);
+    prismaMock.task.findMany.mockResolvedValue([{ id: "a", completedAt: new Date("2026-11-20T00:00:00Z") }] as never);
+    prismaMock.task.findFirst.mockResolvedValue(null);
+
+    await deleteColumn("demo", "done", { moveTasksTo: "todo", newDoneColumnId: null }, NOW);
+
+    // The moved task is open again in a column that isn't done.
+    expect(prismaMock.task.update.mock.calls[0][0].data).toEqual({
+      columnId: "todo",
+      position: 1000,
+      completedAt: null,
+    });
+    expect(prismaMock.column.update).not.toHaveBeenCalled();
+    expect(prismaMock.task.updateMany).not.toHaveBeenCalled();
+    expect(prismaMock.activity.create.mock.calls[0][0].data).toMatchObject({ meta: { name: "Done", newDone: null } });
+  });
+
+  it("a chosen column becomes done, and its open tasks are completed as of now (as Set as done does)", async () => {
+    asRole(owner, done);
+    prismaMock.column.findFirst.mockResolvedValue(null); // the old done column is already gone
+
+    await deleteColumn("demo", "done", { confirmName: "Done", newDoneColumnId: "doing" }, NOW);
 
     expect(prismaMock.column.update).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "doing" }, data: { isDone: true } })
     );
+    expect(prismaMock.task.updateMany).toHaveBeenCalledWith({
+      where: { columnId: "doing", completedAt: null },
+      data: { completedAt: NOW },
+    });
+    expect(prismaMock.activity.create.mock.calls[0][0].data).toMatchObject({ meta: { newDone: "In progress" } });
+  });
+
+  it("moving the done column's tasks into the chosen new done column keeps them completed", async () => {
+    const completedAt = new Date("2026-11-20T00:00:00Z");
+    asRole(owner, done);
+    prismaMock.task.findMany.mockResolvedValue([{ id: "a", completedAt }] as never);
+    prismaMock.task.findFirst.mockResolvedValue(null);
+    prismaMock.column.findFirst.mockResolvedValue(null);
+
+    await deleteColumn("demo", "done", { moveTasksTo: "todo", newDoneColumnId: "todo" }, NOW);
+
+    expect(prismaMock.task.update.mock.calls[0][0].data).toEqual({ columnId: "todo", position: 1000, completedAt });
+  });
+
+  it("ignores newDoneColumnId when the column isn't the done column", async () => {
+    asRole(owner);
+    prismaMock.task.findMany.mockResolvedValue([] as never);
+
+    await deleteColumn("demo", "doing", { moveTasksTo: "todo", newDoneColumnId: "todo" }, NOW);
+
+    expect(prismaMock.column.update).not.toHaveBeenCalled();
   });
 });

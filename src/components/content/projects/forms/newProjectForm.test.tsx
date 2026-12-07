@@ -23,7 +23,9 @@ describe("NewProjectForm", () => {
 
   it("posts the name and chosen colour, then hands back the new project", async () => {
     const created = { id: "p1", name: "Launch", colour: "teal" };
-    const fetchMock = mockFetch(() => jsonResponse(201, created));
+    const fetchMock = mockFetch((request) =>
+      request.method === "POST" ? jsonResponse(201, created) : jsonResponse(200, [])
+    );
     const onCreated = vi.fn();
     renderWithStore(<NewProjectForm onCreated={onCreated} onCancel={vi.fn()} />);
 
@@ -32,8 +34,8 @@ describe("NewProjectForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Create project" }));
 
     await vi.waitFor(() => expect(onCreated).toHaveBeenCalledWith(created));
-    const request = fetchMock.mock.calls[0][0] as Request;
-    expect(request.method).toBe("POST");
+    const request = fetchMock.mock.calls.map(([r]) => r as Request).find((r) => r.method === "POST") as Request;
+    expect(request).toBeDefined();
     // No description typed: sent as null (the schema turns empty into null).
     expect(await request.json()).toEqual({ name: "Launch", colour: "teal", description: null });
   });
@@ -62,8 +64,9 @@ describe("NewProjectForm", () => {
     await userEvent.type(screen.getByLabelText("Description"), "  For the launch  ");
     await userEvent.click(screen.getByRole("button", { name: "Create project" }));
 
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(await (fetchMock.mock.calls[0][0] as Request).json()).toMatchObject({ description: "For the launch" });
+    const post = () => fetchMock.mock.calls.map(([r]) => r as Request).find((r) => r.method === "POST");
+    await vi.waitFor(() => expect(post()).toBeDefined());
+    expect(await post()?.json()).toMatchObject({ description: "For the launch" });
   });
 
   it("shows a server field error on the field", async () => {
@@ -85,5 +88,14 @@ describe("NewProjectForm", () => {
 
     expect(screen.getAllByRole("radio")).toHaveLength(8);
     expect(screen.getByRole("radio", { name: "Vermilion" })).toBeChecked();
+  });
+  it("warns, without blocking, when I already have a project with that name", async () => {
+    mockFetch(() => jsonResponse(200, [{ id: "p9", name: "Bug test" }]));
+    renderWithStore(<NewProjectForm onCreated={vi.fn()} onCancel={vi.fn()} />);
+
+    await userEvent.type(screen.getByLabelText("Project name"), "bug  TEST");
+
+    expect(await screen.findByText("You already have a project called Bug test.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create project" })).toBeEnabled();
   });
 });

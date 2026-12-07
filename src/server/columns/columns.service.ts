@@ -1,11 +1,12 @@
 // Columns (docs/plan/04-api.md, "Columns"). Every write runs in one transaction with its Activity
-// row. A project always has exactly one done column, and tasks are completed exactly while they
-// sit in it (docs/plan/03-data-model.md), so every change here keeps both true.
+// row. A project has at most one done column (none only when the owner deleted it and chose "No
+// done column"), and tasks are completed exactly while they sit in it (docs/plan/03-data-model.md),
+// so every change here keeps both true.
 //
 // Who may do what (docs/plan/01-product-and-flows.md, "Permissions"), decided by can():
 // - The owner can always add, rename, move (team order), set done and delete.
 // - Managers add, rename and move with manageColumns, and delete with deleteColumns.
-// - Choosing the done column stays the owner's. Members can't change team columns (403); they
+// - Choosing the done column, and deleting it, stay the owner's. Members can't change team columns (403); they
 //   keep their own column order instead (columnOrder.service.ts).
 import type { Prisma } from "@/lib/generated/prisma";
 import type { BoardColumn, DeletedResponse } from "@/models/responses/boardResponses";
@@ -14,6 +15,7 @@ import { positionOrder } from "@/server/lib/positionOrder";
 import { transaction } from "@/server/lib/transaction";
 import { assertCan, permissionContext, requireMember, type Db, type Membership } from "@/server/projects/projectAccess";
 import type { PermissionAction } from "@/utilities/helpers/permissions";
+import { notDeleted } from "@/server/tasks/taskShape";
 import { ActivityAction } from "@/utilities/enums/activityActions";
 import { aboveIndexFor, placeAt, positionBetween } from "@/utilities/helpers/position";
 
@@ -46,7 +48,7 @@ async function requireColumnAccess(db: Db, userId: string, columnId: string) {
 }
 
 async function toBoardColumn(db: Db, column: ColumnRow): Promise<BoardColumn> {
-  const taskCount = await db.task.count({ where: { columnId: column.id } });
+  const taskCount = await db.task.count({ where: { columnId: column.id, ...notDeleted } });
   return {
     id: column.id,
     name: column.name,
@@ -112,6 +114,23 @@ export async function createColumn(userId: string, projectId: string, input: { n
     await logActivity(tx, projectId, userId, ActivityAction.ColumnCreated, { name: created.name });
     return { ...(await toBoardColumn(tx, created)), taskCount: 0 };
   });
+}
+
+/** The column the owner chose to become the done column (null: none), or 400 when missing or not on the board. */
+function requireDoneChoice(remaining: ColumnRow[], choice: string | null | undefined) {
+  if (choice === undefined) {
+    throw new ApiError(400, "DONE_COLUMN_CHOICE_REQUIRED", "Choose which column becomes the done column.", {
+      newDoneColumnId: "Choose a column, or No done column",
+    });
+  }
+  if (choice === null) return null;
+  const chosen = remaining.find((other) => other.id === choice);
+  if (!chosen) {
+    throw new ApiError(400, "COLUMN_NOT_FOUND", "Pick another column on this board.", {
+      newDoneColumnId: "Pick another column on this board",
+    });
+  }
+  return chosen;
 }
 
 export type ColumnChanges = { name?: string; isDone?: true };
@@ -185,13 +204,20 @@ export async function moveColumn(userId: string, columnId: string, input: MoveCo
   });
 }
 
-export type DeleteColumnInput = { moveTasksTo: string } | { confirmName: string };
+/** newDoneColumnId: required when deleting the done column (null = no done column). */
+export type DeleteColumnInput = ({ moveTasksTo: string } | { confirmName: string }) & {
+  newDoneColumnId?: string | null;
+};
 
 /**
- * Owner only. Deletes a column, never the last one. Either its tasks move to the bottom of
- * another column (keeping their order), or, confirmed by the column's exact name, they're deleted
- * with it. Deleting the done column hands the done flag to the column the tasks went to, or else
- * to the last remaining column. Personal orders that still list it simply ignore it.
+ * The owner, or a manager with deleteColumns. Deletes a column, never the last one. Either its
+ * tasks move to the bottom of another column (keeping their order), or, confirmed by the column's
+ * exact name, they're deleted with it. Personal orders that still list it simply ignore it.
+ *
+ * The done column: only the owner may delete it, and must say which column becomes the done
+ * column, or null for none. The server never picks one itself: it used to hand the flag to the
+ * target or last column, which silently completed that column's open tasks. A chosen column's
+ * tasks are completed as of now, the same way as "Set as done column" (switchDoneColumn).
  */
 export async function deleteColumn(
   userId: string,
@@ -202,15 +228,13 @@ export async function deleteColumn(
   return transaction(async (tx) => {
     const { column, check } = await requireColumnAccess(tx, userId, columnId);
     check("column.delete");
-    // Deleting the done column picks a new one, and choosing the done column is the owner's.
-    if (column.isDone) check("column.setDone");
+    if (column.isDone) check("column.deleteDone");
     const { projectId } = column;
     const remaining = (await columnsOf(tx, projectId)).filter((other) => other.id !== columnId);
     if (remaining.length === 0) {
       throw new ApiError(400, "LAST_COLUMN", "A board needs at least one column.");
     }
-
-    let nextDoneId = remaining[remaining.length - 1].id;
+    const nextDone = column.isDone ? requireDoneChoice(remaining, input.newDoneColumnId) : null;
     let meta: Prisma.InputJsonObject;
 
     if ("moveTasksTo" in input) {
@@ -221,17 +245,17 @@ export async function deleteColumn(
         });
       }
       const tasks = await tx.task.findMany({
-        where: { columnId },
+        where: { columnId, ...notDeleted },
         orderBy: positionOrder(),
         select: { id: true, completedAt: true },
       });
       const last = await tx.task.findFirst({
-        where: { columnId: target.id },
+        where: { columnId: target.id, ...notDeleted },
         orderBy: positionOrder("desc"),
         select: { position: true },
       });
-      // Done afterwards if the target is the done column, or becomes it (this was the done column).
-      const willBeDone = target.isDone || column.isDone;
+      // Done afterwards if the target is the done column, or is chosen to become it.
+      const willBeDone = target.isDone || nextDone?.id === target.id;
       let position = last?.position ?? 0;
       for (const task of tasks) {
         position = positionBetween(position, null);
@@ -241,7 +265,6 @@ export async function deleteColumn(
           select: { id: true },
         });
       }
-      nextDoneId = target.id;
       meta = { name: column.name, movedTo: target.name, taskCount: tasks.length };
     } else {
       if (input.confirmName !== column.name) {
@@ -249,13 +272,14 @@ export async function deleteColumn(
           confirmName: "Type the column name exactly as it's shown",
         });
       }
-      const taskCount = await tx.task.count({ where: { columnId } });
+      const taskCount = await tx.task.count({ where: { columnId, ...notDeleted } });
       meta = { name: column.name, deletedTaskCount: taskCount };
     }
 
     // Deleting first also clears its done flag, so the unique index allows the new one.
     await tx.column.delete({ where: { id: columnId } });
-    if (column.isDone) await switchDoneColumn(tx, projectId, nextDoneId, now);
+    if (nextDone) await switchDoneColumn(tx, projectId, nextDone.id, now);
+    if (column.isDone) meta = { ...meta, newDone: nextDone?.name ?? null };
     await logActivity(tx, projectId, userId, ActivityAction.ColumnDeleted, meta);
     return { id: columnId };
   });

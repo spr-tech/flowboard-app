@@ -21,8 +21,15 @@ export const taskSelect = {
   createdById: true,
   takenFromPoolAt: true,
   seenByOwnerAt: true,
+  deletedAt: true,
   assignee: { select: { id: true, name: true, image: true } },
 } as const;
+
+/**
+ * Every query that reads tasks spreads this into its where: a deleted task (soft delete, see
+ * tasks.service.ts) is gone for everyone until Undo brings it back.
+ */
+export const notDeleted = { deletedAt: null } as const;
 
 export type TaskRow = Prisma.TaskGetPayload<{ select: typeof taskSelect }>;
 
@@ -59,7 +66,8 @@ export async function requireTaskAccess(
   taskId: string
 ): Promise<{ task: TaskRow; membership: Membership }> {
   const task = await db.task.findUnique({ where: { id: taskId }, select: taskSelect });
-  if (!task) throw taskNotFound();
+  // A deleted task (soft delete) is gone for everyone until Undo.
+  if (!task || task.deletedAt) throw taskNotFound();
   try {
     return { task, membership: await requireMember(db, userId, task.projectId) };
   } catch {
@@ -85,6 +93,12 @@ export const taskContext = (
  */
 export function countTakenOpen(db: Db, userId: string, projectId: string) {
   return db.task.count({
-    where: { projectId, assigneeId: userId, takenFromPoolAt: { not: null }, column: { isDone: false } },
+    where: {
+      projectId,
+      assigneeId: userId,
+      takenFromPoolAt: { not: null },
+      column: { isDone: false },
+      ...notDeleted,
+    },
   });
 }

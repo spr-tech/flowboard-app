@@ -68,11 +68,13 @@ describe("ColumnsSection", () => {
     expect(screen.queryByRole("button", { name: /Delete/ })).not.toBeInTheDocument();
   });
 
-  it("a manager with deleteColumns deletes, but never the done column", async () => {
+  it("a manager with deleteColumns deletes, but never the done column (disabled, with the reason)", async () => {
     await renderSection(manager({ manageColumns: false, deleteColumns: true }), "kim");
 
-    expect(screen.getByRole("button", { name: "Delete To do" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete Done" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete To do" })).toBeEnabled();
+    const deleteDone = screen.getByRole("button", { name: "Delete Done" });
+    expect(deleteDone).toBeDisabled();
+    expect(deleteDone).toHaveAttribute("title", "Only the owner can delete the done column.");
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
@@ -101,5 +103,13 @@ describe("ColumnsSection", () => {
     await userEvent.click(screen.getByRole("button", { name: "Delete To do" }));
     expect(await screen.findByRole("dialog", { name: "Delete “To do”?" })).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: /Delete the column and its/ })).not.toBeInTheDocument();
+  });
+  it("warns, without blocking, when a new column would have the same name as one on the board", async () => {
+    await renderSection(owner(), "demo");
+
+    await userEvent.type(screen.getByRole("textbox", { name: "New column name" }), "done");
+
+    expect(screen.getByRole("status")).toHaveTextContent("You already have a column called Done.");
+    expect(screen.getByRole("button", { name: "Add column" })).toBeEnabled();
   });
 });

@@ -10,8 +10,6 @@ export type BoardFilters = {
   onlyMine: boolean;
   /** Who "my" is; null while unknown (then "only my tasks" shows nothing). */
   meId: string | null;
-  /** Tasks in their Undo window after a delete: never shown. */
-  hiddenIds: readonly string[];
   /** My own card order (members; managers without teamOrder). Null or missing: the team order. */
   cardOrder?: CardOrder | null;
 };
@@ -22,11 +20,10 @@ export function orderedColumn(tasks: readonly BoardTask[], columnId: string, car
   return orderCards(team, cardOrder?.[columnId]);
 }
 
-/** The tasks a column shows, top to bottom: its own, minus pending deletes, minus filtered-out ones. */
+/** The tasks a column shows, top to bottom: its own, minus filtered-out ones. */
 export function columnTasks(tasks: readonly BoardTask[], columnId: string, filters: BoardFilters): BoardTask[] {
   return orderedColumn(tasks, columnId, filters.cardOrder).filter(
     (task) =>
-      !filters.hiddenIds.includes(task.id) &&
       (filters.priority === "all" || task.priority === filters.priority) &&
       (!filters.onlyMine || (filters.meId !== null && task.assignee?.id === filters.meId))
   );
@@ -85,4 +82,16 @@ export function dueChip(dueDate: string, today: string): { label: string; tone: 
     }),
     tone: "later",
   };
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * A task in the done column never shows "late" (QA1 B6). It says "Done late" (neutral) when it was
+ * finished after its due day, in the viewer's own zone; otherwise no due chip at all.
+ */
+export function finishedLate(dueDate: string | null, completedAt: string | null): boolean {
+  if (!dueDate || !completedAt) return false;
+  const done = new Date(completedAt);
+  return `${done.getFullYear()}-${pad(done.getMonth() + 1)}-${pad(done.getDate())}` > dueDate;
 }

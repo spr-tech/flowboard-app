@@ -193,7 +193,8 @@ export function ColumnRow({ projectId, column, number, before, after, rights, is
                   className={`${tap} text-danger`}
                   startIcon={<Trash2 aria-hidden />}
                   aria-label={`Delete ${column.name}`}
-                  disabled={isOnlyColumn}
+                  title={rights.deleteBlocked ?? undefined}
+                  disabled={isOnlyColumn || !!rights.deleteBlocked}
                   onClick={() => dispatch(dialogOpened({ kind: "deleteColumn", columnId: column.id }))}
                 />
               )}

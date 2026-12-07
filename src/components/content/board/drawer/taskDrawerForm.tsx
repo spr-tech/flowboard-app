@@ -48,7 +48,7 @@ function ReadOnlyField({ name, children }: { name: string; children: ReactNode }
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className={label}>{name}</span>
-      <div className="text-[15px] wrap-break-word text-fg-primary">{children}</div>
+      <div className="min-w-0 text-[15px] wrap-anywhere text-fg-primary">{children}</div>
     </div>
   );
 }
@@ -201,7 +201,7 @@ export function TaskDrawerForm({ project, task, meId, flushRef, onDeleted }: Tas
         </div>
       ) : (
         <ReadOnlyField name="Title">
-          <span className="font-heading text-lg font-bold">{task.title}</span>
+          <span className="font-heading text-lg font-bold wrap-anywhere">{task.title}</span>
         </ReadOnlyField>
       )}
 
