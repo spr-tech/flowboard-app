@@ -27,6 +27,12 @@ export type BoardTask = {
   takenFromPool: boolean;
   /** Created by a member and not yet opened by the owner: the owner sees a "New" badge. */
   newForOwner: boolean;
+  /**
+   * "New" for me (anyone but the owner): created by the owner or a manager, not by me, and I
+   * haven't opened it. Only the board (GET) sends it; writes leave it out and the cache keeps
+   * what it had.
+   */
+  newForMe?: boolean;
 };
 
 /** Someone on the project, with a manager's switches (null for the owner and members). */

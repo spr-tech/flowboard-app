@@ -171,6 +171,7 @@ describe("bulkCreateTasks: what is saved", () => {
       createdById: "u1",
       takenFromPoolAt: null,
       seenByOwnerAt: NOW,
+      newForMembers: true,
       completedAt: null,
     });
     expect(createdData()[1]).toMatchObject({ description: null, priority: "MEDIUM", assigneeId: null, dueDate: null });

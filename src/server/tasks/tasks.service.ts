@@ -89,6 +89,13 @@ export async function createTask(
 ): Promise<BoardTask> {
   return transaction(async (tx) => {
     const membership = await requireMember(tx, userId, projectId);
+    const project = await tx.project.findUniqueOrThrow({
+      where: { id: projectId },
+      select: { memberTakeLimit: true, membersCanAddTasks: true },
+    });
+    // "Members can add tasks" off: 403 for the member rule (the owner and managers who may
+    // create and assign are unaffected).
+    assertCan("task.create", permissionContext(userId, membership, { project }));
     const column = await requireColumn(tx, projectId, input.columnId);
     const rules = taskCreateRules(permissionContext(userId, membership));
     const description = input.description?.trim() || null;
@@ -116,8 +123,10 @@ export async function createTask(
         createdById: userId,
         // Added straight into the done column: it's finished as of now.
         completedAt: column.isDone ? now : null,
-        // Only members' tasks wait for the owner to see them.
+        // Only members' tasks wait for the owner to see them; the owner's and managers' tasks are
+        // "New" for the rest of the team instead.
         seenByOwnerAt: membership.role === "MEMBER" ? null : now,
+        newForMembers: membership.role !== "MEMBER",
       },
       select: taskSelect,
     });

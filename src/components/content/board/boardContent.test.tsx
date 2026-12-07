@@ -153,14 +153,64 @@ describe("BoardContent", () => {
     expect(screen.getByRole("button", { name: "+ Add a description" })).toBeInTheDocument();
   });
 
-  it("shows a member's own column order, with Your order and a reset", async () => {
-    renderBoard(boardWith({ me: boardMembership({ role: "MEMBER", columnOrder: ["done", "todo", "doing"] }) }));
-    await screen.findByText("Fix login");
+  describe("Your view and Team view", () => {
+    const shownColumns = () => screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"));
+    const memberBoard = (prefersTeamView = false) =>
+      boardWith({ me: boardMembership({ role: "MEMBER", columnOrder: ["done", "todo", "doing"], prefersTeamView }) });
 
-    const columns = screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"));
-    expect(columns).toEqual(["Done", "To do", "In progress"]);
-    expect(screen.getByText("Your order")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reset to team order" })).toBeInTheDocument();
+    it("Your view shows a member's own order; Team view shows the team's and is remembered", async () => {
+      const { fetchMock } = renderBoard(memberBoard(), () =>
+        jsonResponse(200, { projectId: "p1", prefersTeamView: true })
+      );
+      await screen.findByText("Fix login");
+      expect(shownColumns()).toEqual(["Done", "To do", "In progress"]);
+      expect(screen.getByRole("button", { name: "Your view" })).toHaveAttribute("aria-pressed", "true");
+
+      await userEvent.click(screen.getByRole("button", { name: "Team view" }));
+
+      await vi.waitFor(() => expect(shownColumns()).toEqual(["To do", "In progress", "Done"]));
+      expect(screen.getByRole("button", { name: "Team view" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.queryByRole("button", { name: "Clear my order" })).not.toBeInTheDocument();
+      const put = fetchMock.mock.calls.map(([r]) => r as Request).find((r) => r.method === "PUT");
+      expect(new URL(put!.url).pathname).toBe("/api/projects/p1/board-view");
+      expect(await put!.json()).toEqual({ teamView: true });
+    });
+
+    it("opens in the view used last", async () => {
+      renderBoard(memberBoard(true));
+      await screen.findByText("Fix login");
+      expect(shownColumns()).toEqual(["To do", "In progress", "Done"]);
+      expect(screen.getByRole("button", { name: "Team view" })).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("Clear my order asks first, then goes back to the team order", async () => {
+      const { fetchMock } = renderBoard(memberBoard(), () => jsonResponse(200, { projectId: "p1", columnOrder: null }));
+      await screen.findByText("Fix login");
+      const deletes = () => fetchMock.mock.calls.map(([r]) => r as Request).filter((r) => r.method === "DELETE");
+
+      await userEvent.click(screen.getByRole("button", { name: "Clear my order" }));
+      const dialog = await screen.findByRole("dialog", { name: "Clear your order?" });
+      await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      expect(deletes()).toHaveLength(0);
+      expect(shownColumns()).toEqual(["Done", "To do", "In progress"]);
+
+      await userEvent.click(screen.getByRole("button", { name: "Clear my order" }));
+      await userEvent.click(
+        within(await screen.findByRole("dialog", { name: "Clear your order?" })).getByRole("button", {
+          name: "Clear my order",
+        })
+      );
+      await vi.waitFor(() => expect(deletes()).toHaveLength(1));
+      expect(new URL(deletes()[0].url).pathname).toBe("/api/projects/p1/column-order");
+      await vi.waitFor(() => expect(shownColumns()).toEqual(["To do", "In progress", "Done"]));
+      expect(screen.queryByRole("button", { name: "Clear my order" })).not.toBeInTheDocument();
+    });
+
+    it("the owner has no views: their order is the team order", async () => {
+      renderBoard();
+      await screen.findByText("Fix login");
+      expect(screen.queryByRole("group", { name: "Board view" })).not.toBeInTheDocument();
+    });
   });
 
   describe("quick add", () => {

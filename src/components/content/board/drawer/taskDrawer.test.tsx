@@ -78,13 +78,13 @@ describe("TaskDrawer", () => {
     expect(screen.getByRole("option", { name: "Alex Morgan (you)" })).toBeInTheDocument();
   });
 
-  it("shows the task's own history instead of when it was created", async () => {
+  it("shows who created the task and when, then the task's own history", async () => {
     await openDrawer("a");
 
+    expect(screen.getByText(/^Created (by .+ )?on \d{1,2} [A-Z][a-z]{2} \d{4}$/)).toBeInTheDocument();
     const history = await screen.findByRole("list");
     expect(history).toHaveTextContent("You moved Fix login to Review · 2 hours ago");
     expect(history).toHaveTextContent("Sam Rivera created Fix login in To do · 3 days ago");
-    expect(screen.queryByText(/^Created /)).not.toBeInTheDocument();
   });
 
   it("closes quietly (removing ?task=) for a task that isn't on the board", async () => {

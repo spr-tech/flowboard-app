@@ -53,6 +53,7 @@ export const updateProjectSchema = z
     colour: projectColourField.optional(),
     description: projectDescriptionField.optional(),
     memberTakeLimit: memberTakeLimitField.optional(),
+    membersCanAddTasks: z.boolean().optional(),
   })
   .refine((value) => Object.values(value).some((field) => field !== undefined), "Change at least one setting");
 

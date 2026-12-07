@@ -67,6 +67,27 @@ describe("moveTask for a personal mover", () => {
     await move;
   });
 
+  it("with no drop spot (Team view), shows the card at the top of my order there at once", async () => {
+    const { store, writes } = await storeWithBoard(() =>
+      jsonResponse(200, boardTask("t1", { columnId: "doing", position: 0, assignee: sam }))
+    );
+
+    const move = store.dispatch(
+      tasksService.endpoints.moveTask.initiate({
+        projectId: "p1",
+        taskId: "t1",
+        columnId: "doing",
+        personal: true,
+        meId: "sam",
+      })
+    );
+
+    expect(cached(store)?.me.cardOrder).toEqual({ doing: ["t1", "c", "a"] });
+    await vi.waitFor(() => expect(writes()).toHaveLength(1));
+    expect(await writes()[0].json()).toEqual({ columnId: "doing" });
+    await move;
+  });
+
   it("lowers my take count when I move a taken task into the done column, and undoes it all on failure", async () => {
     const { store } = await storeWithBoard(() =>
       jsonResponse(403, { error: { code: "TASK_FORBIDDEN", message: "No" } })

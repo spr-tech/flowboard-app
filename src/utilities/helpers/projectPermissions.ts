@@ -8,6 +8,7 @@ import { can, type PermissionAction, type PermissionContext, type PermissionResu
 export type ProjectForPermissions = {
   me: MyMembership & Partial<Pick<MyBoardMembership, "takenOpenCount">>;
   memberTakeLimit?: number;
+  membersCanAddTasks?: boolean;
 };
 
 type Extra = {
@@ -25,7 +26,7 @@ export function myContext(project: ProjectForPermissions, meId: string | null, e
       permissions: project.me.permissions,
       takenOpenCount: project.me.takenOpenCount ?? 0,
     },
-    project: { memberTakeLimit: project.memberTakeLimit ?? 0 },
+    project: { memberTakeLimit: project.memberTakeLimit ?? 0, membersCanAddTasks: project.membersCanAddTasks },
     ...(extra.task
       ? {
           task: {

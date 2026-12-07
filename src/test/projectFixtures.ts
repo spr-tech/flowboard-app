@@ -43,7 +43,14 @@ export function projectSummary(
 
 /** My membership on a board: role, pin, last opened, and my own column order (null = team order). */
 export function boardMembership(overrides: Partial<MyBoardMembership> = {}): MyBoardMembership {
-  return { ...myMembership(), columnOrder: null, cardOrder: null, takenOpenCount: 0, ...overrides };
+  return {
+    ...myMembership(),
+    columnOrder: null,
+    cardOrder: null,
+    takenOpenCount: 0,
+    prefersTeamView: false,
+    ...overrides,
+  };
 }
 
 /** A column as GET /api/projects/:projectId returns it. Demo added it unless said otherwise. */
@@ -106,6 +113,7 @@ export function projectDetail(overrides: Partial<ProjectDetail> = {}): ProjectDe
       { id: "sam", name: "Sam Rivera", image: null, role: "MEMBER", permissions: null },
     ],
     memberTakeLimit: 5,
+    membersCanAddTasks: true,
     me: boardMembership(),
     ...overrides,
   };

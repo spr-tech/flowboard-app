@@ -63,6 +63,7 @@ model User {
   createdColumns      Column[]                 @relation("ColumnCreator")
   sentInvites         Invite[]
   taskNotes           TaskNote[]
+  seenTasks           TaskSeen[]
   passwordResetTokens PasswordResetToken[]
   verificationTokens  EmailVerificationToken[]
   activities          Activity[]
@@ -144,6 +145,9 @@ model Project {
   // How many open tasks a MEMBER may take from the unassigned pool at once (1 to 20, checked by
   // the API). Only tasks they took count, and not ones in the done column.
   memberTakeLimit      Int           @default(5)
+  // When false, people who follow the member rule (members; managers without createAndAssign)
+  // can't create tasks; they can still take tasks from the pool. True keeps today's behaviour.
+  membersCanAddTasks   Boolean       @default(true)
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
@@ -156,24 +160,27 @@ model Project {
 
 // Ownership lives only here, in role (OWNER, MANAGER or MEMBER).
 model ProjectMember {
-  userId       String
-  projectId    String
-  role         ProjectRole @default(MEMBER)
-  joinedAt     DateTime    @default(now())
+  userId          String
+  projectId       String
+  role            ProjectRole @default(MEMBER)
+  joinedAt        DateTime    @default(now())
   // Per user. Null = not pinned. Pinned projects sort by this, oldest pin first.
-  pinnedAt     DateTime?
+  pinnedAt        DateTime?
   // When this user last opened the project (written at most once a minute). Drives the
   // sidebar's "recent" slots; null falls back to joinedAt.
-  lastOpenedAt DateTime?
+  lastOpenedAt    DateTime?
   // This member's own column order: a JSON list of column ids. Null = follow the team order
   // (Column.position). The owner never has one: the owner's drags change the team order.
-  columnOrder  Json?
+  columnOrder     Json?
   // This member's own card order inside columns: { [columnId]: taskId[] }. Null = team order
   // (Task.position). Never set for the owner, or for a manager allowed to change the team order.
-  cardOrder    Json?
+  cardOrder       Json?
   // A MANAGER's switches (ManagerPermissions in src/models/validations). Null for the owner and
   // for members; set to the defaults on promotion, cleared on demotion.
-  permissions  Json?
+  permissions     Json?
+  // The board view this member used last: true = Team view, false = Your view (their own
+  // orders). Only read for people with their own order; the owner always sees the team order.
+  prefersTeamView Boolean     @default(false)
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -245,6 +252,10 @@ model Task {
   takenFromPoolAt DateTime?
   // When the owner first opened it. Null on a member-created task = the "New" badge for the owner.
   seenByOwnerAt   DateTime?
+  // Created by the owner or a manager after member "New" badges shipped: everyone else in the
+  // project sees "New" on it until they open it (a TaskSeen row). False on older tasks, so they
+  // never show the badge.
+  newForMembers   Boolean   @default(false)
   // Soft delete: set when someone deletes the task, cleared by Undo. Every read skips these rows;
   // a daily cron erases rows deleted more than 24 hours ago (taskPurge.service.ts).
   deletedAt       DateTime?
@@ -260,6 +271,7 @@ model Task {
   deletedBy  User?      @relation("TaskDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
   activities Activity[]
   notes      TaskNote[]
+  seenBy     TaskSeen[]
 
   @@index([columnId, position])
   @@index([projectId])
@@ -314,4 +326,18 @@ model Activity {
 
   @@index([projectId, createdAt])
   @@index([taskId])
+}
+
+/// Who has opened a task that is "New" for members (Task.newForMembers). One row per person and
+/// task, written when they first open it; no row = the badge still shows for them.
+model TaskSeen {
+  taskId String
+  userId String
+  seenAt DateTime @default(now())
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
+  @@index([userId])
 }

@@ -12,8 +12,8 @@ import { baseApi } from "@/configs/serviceConfig";
 import type { AppDispatch } from "@/stores/store";
 import { tasksJustCreated } from "@/stores/uiSlice";
 import { ApiTag } from "@/utilities/enums/apiTags";
-import { orderCards, withCardPlaced } from "@/utilities/helpers/cardOrder";
-import { aboveIndexFor, byPosition, positionBetween } from "@/utilities/helpers/position";
+import { orderCards, personalAboveIndex, withCardPlaced } from "@/utilities/helpers/cardOrder";
+import { byPosition, positionBetween } from "@/utilities/helpers/position";
 import { dashboardService } from "./dashboardService";
 import { projectsService } from "./projectsService";
 
@@ -88,7 +88,7 @@ function placePersonally(project: ProjectDetail, args: MoveTaskArgs) {
     .filter((other) => other.columnId === args.columnId && other.id !== args.taskId)
     .sort(byPosition);
   const myOthers = orderCards(teamOthers, project.me.cardOrder?.[args.columnId]).map((other) => other.id);
-  const aboveIndex = aboveIndexFor(myOthers, args.afterTaskId, args.beforeTaskId) ?? myOthers.length - 1;
+  const aboveIndex = personalAboveIndex(myOthers, args.afterTaskId, args.beforeTaskId) ?? myOthers.length - 1;
   project.me.cardOrder = withCardPlaced(project.me.cardOrder, myOthers, {
     taskId: args.taskId,
     index: aboveIndex + 1,
@@ -106,7 +106,8 @@ function placePersonally(project: ProjectDetail, args: MoveTaskArgs) {
 const writeTask = (dispatch: AppDispatch, projectId: string, task: BoardTask) =>
   patchBoard(dispatch, projectId, (tasks) => {
     const index = tasks.findIndex((existing) => existing.id === task.id);
-    if (index >= 0) tasks[index] = task;
+    // Writes don't send newForMe (only the board does): keep what the cache had.
+    if (index >= 0) tasks[index] = { ...tasks[index], ...task };
     else tasks.push(task);
   });
 
@@ -245,13 +246,15 @@ export const tasksService = baseApi.injectEndpoints({
       },
     }),
 
-    /** The owner opened a member's new task: the "New" badge goes at once. */
+    /** I opened a task that was "New" for me: the badge goes at once (for me only). */
     markTaskSeen: builder.mutation<BoardTask, TaskArgs>({
       query: ({ taskId }) => ({ url: `/tasks/${taskId}/seen`, method: "POST" }),
       onQueryStarted: async ({ projectId, taskId }, { dispatch, queryFulfilled }) => {
         const patch = patchBoard(dispatch, projectId, (tasks) => {
           const task = tasks.find((candidate) => candidate.id === taskId);
-          if (task) task.newForOwner = false;
+          if (!task) return;
+          task.newForOwner = false;
+          task.newForMe = false;
         });
         try {
           await queryFulfilled;

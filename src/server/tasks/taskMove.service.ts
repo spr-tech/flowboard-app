@@ -4,7 +4,8 @@
 // - Everyone else (members, and managers without that switch) works in their own card order. A
 //   move to another column (only tasks they may move: for members, tasks assigned to them) lands
 //   at the TOP of that column's team order, so whoever watches the column sees it first, and
-//   where they dropped it in their own order. Reordering within a column is
+//   where they dropped it in their own order (at the top of it too when there is no drop spot:
+//   Team view, the drawer's column select, the dashboard checkbox). Reordering within a column is
 //   PUT /api/projects/:projectId/card-order, never this route.
 import type { BoardTask } from "@/models/responses/boardResponses";
 import { ApiError } from "@/server/lib/errors";
@@ -12,7 +13,7 @@ import { positionOrder } from "@/server/lib/positionOrder";
 import { transaction } from "@/server/lib/transaction";
 import { assertCan, type Db } from "@/server/projects/projectAccess";
 import { ActivityAction } from "@/utilities/enums/activityActions";
-import { toCardOrder, orderCards, withCardPlaced } from "@/utilities/helpers/cardOrder";
+import { toCardOrder, orderCards, personalAboveIndex, withCardPlaced } from "@/utilities/helpers/cardOrder";
 import { usesTeamCardOrder } from "@/utilities/helpers/permissions";
 import { aboveIndexFor, placeAt } from "@/utilities/helpers/position";
 import { notDeleted, requireTaskAccess, taskContext, taskSelect, toBoardTask } from "./taskShape";
@@ -75,7 +76,7 @@ export async function moveTask(userId: string, taskId: string, input: MoveInput,
       });
       const stored = toCardOrder(mine.cardOrder);
       const myOthers = orderCards(others, stored?.[target.id]).map((other) => other.id);
-      const aboveIndex = aboveIndexFor(myOthers, input.afterTaskId, input.beforeTaskId);
+      const aboveIndex = personalAboveIndex(myOthers, input.afterTaskId, input.beforeTaskId);
       if (aboveIndex === null) throw badNeighbour();
       await tx.projectMember.update({
         where: { userId_projectId: { userId, projectId: task.projectId } },

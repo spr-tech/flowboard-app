@@ -69,6 +69,7 @@ describe("createTask", () => {
       createdById: "u1",
       completedAt: null,
       seenByOwnerAt: NOW,
+      newForMembers: true,
     });
     expect(prismaMock.task.findFirst.mock.calls[0][0]?.orderBy).toEqual([
       { position: "asc" },

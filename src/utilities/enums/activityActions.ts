@@ -12,6 +12,7 @@ export const ActivityAction = {
   MemberDemoted: "member.demoted",
   ManagerPermissionsChanged: "manager.permissions_changed",
   ProjectTakeLimitChanged: "project.take_limit_changed",
+  ProjectMembersCanAddTasksChanged: "project.members_can_add_tasks_changed",
   InviteCancelled: "invite.cancelled",
   TaskCreated: "task.created",
   TaskBulkCreated: "task.bulk_created",

@@ -16,7 +16,7 @@ import { BoardColumns } from "./boardColumns";
 import { BoardFilters } from "./boardFilters";
 import { BoardHeader } from "./boardHeader";
 import { BoardSkeleton } from "./boardSkeleton";
-import { YourOrder } from "./yourOrder";
+import { BoardViewSwitch } from "./boardViewSwitch";
 import { TaskDrawer } from "./drawer/taskDrawer";
 import { BulkTasksDialog } from "./modals/bulkTasks/bulkTasksDialog";
 import { DeleteColumnDialog } from "./modals/deleteColumnDialog";
@@ -49,6 +49,15 @@ export default function BoardContent({ projectId }: { projectId: string }) {
   if (isLoading) return <BoardSkeleton showShapes={showSkeleton} />;
   if (!project) return <ProjectLoadProblem error={error} onRetry={refetch} />;
 
+  // Owners (and managers with both team orders) always see the team order: no switch for them.
+  const meId = me?.id ?? null;
+  const hasViews = !(
+    projectCan(project, meId, "column.reorderTeam").allowed && projectCan(project, meId, "task.reorderTeam").allowed
+  );
+  const teamView = hasViews && project.me.prefersTeamView;
+  // Team view: the board as the team has it, my own orders left out (not deleted).
+  const shown = teamView ? { ...project, me: { ...project.me, columnOrder: null, cardOrder: null } } : project;
+
   return (
     <div className="flex flex-col gap-6">
       <BoardHeader project={project} />
@@ -60,12 +69,19 @@ export default function BoardContent({ projectId }: { projectId: string }) {
               You&apos;ve taken {project.me.takenOpenCount} of {project.memberTakeLimit} open tasks.
             </p>
           )}
-          {(project.me.columnOrder || project.me.cardOrder) && <YourOrder projectId={project.id} />}
+          {hasViews && (
+            <BoardViewSwitch
+              projectId={project.id}
+              teamView={teamView}
+              hasOwnOrder={!!(project.me.columnOrder || project.me.cardOrder)}
+            />
+          )}
         </div>
       </div>
       <BoardColumns
-        project={project}
-        filters={filters}
+        project={shown}
+        teamView={teamView}
+        filters={{ ...filters, cardOrder: shown.me.cardOrder }}
         meId={me?.id ?? null}
         today={localToday()}
         onOpenTask={openTask}

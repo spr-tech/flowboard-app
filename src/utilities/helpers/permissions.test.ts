@@ -231,6 +231,29 @@ describe("can: the take limit", () => {
   });
 });
 
+describe('can: "Members can add tasks"', () => {
+  const off = { project: { memberTakeLimit: 5, membersCanAddTasks: false } };
+
+  it("off: members and managers without createAndAssign can't create, with the reason; they can still take", () => {
+    const reason = { allowed: false, reason: PermissionReason.membersCantAddTasks };
+    expect(can("task.create", ctx(member, off))).toEqual(reason);
+    expect(can("task.create", ctx(manager(allOff), off))).toEqual(reason);
+    expect(allowed("task.take", ctx(member, { ...off, task: { createdById: OTHER, assigneeId: null } }))).toBe(true);
+  });
+
+  it("off: the owner and managers with createAndAssign still create", () => {
+    expect(allowed("task.create", ctx(owner, off))).toBe(true);
+    expect(allowed("task.create", ctx(manager(allOn), off))).toBe(true);
+  });
+
+  it("on (or unknown): members create as before", () => {
+    expect(allowed("task.create", ctx(member, { project: { memberTakeLimit: 5, membersCanAddTasks: true } }))).toBe(
+      true
+    );
+    expect(allowed("task.create", ctx(member))).toBe(true);
+  });
+});
+
 describe("can: removing people", () => {
   const remover = manager({ ...allOff, removeMembers: true });
   it("a manager with removeMembers removes members but not managers or the owner", () => {

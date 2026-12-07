@@ -19,6 +19,7 @@ import type { PermissionAction } from "@/utilities/helpers/permissions";
 import { projectCan } from "@/utilities/helpers/projectPermissions";
 import { useDeleteTask } from "@/utilities/hooks/useDeleteTask";
 import { AssigneeField } from "./assigneeField";
+import { createdLine } from "./createdLine";
 import { TaskHistory } from "./taskHistory";
 import { TaskNotes } from "./taskNotes";
 import { useTaskAutosave, type TextField } from "./useTaskAutosave";
@@ -118,10 +119,11 @@ export function TaskDrawerForm({ project, task, meId, flushRef, onDeleted }: Tas
   const note = lockNote({ details: rights.title.allowed, move: rights.move.allowed, dueDate: rights.dueDate.allowed });
 
   const isOwner = project.me.role === "OWNER";
+  const isNewForMe = (isOwner && task.newForOwner) || !!task.newForMe;
   useEffect(() => {
-    // The owner opened a member's new task: it stops being "New".
-    if (isOwner && task.newForOwner) void markSeen({ projectId: project.id, taskId: task.id });
-  }, [isOwner, task.newForOwner, task.id, project.id, markSeen]);
+    // I opened a task that was "New" for me: it stops being New (for me only).
+    if (isNewForMe) void markSeen({ projectId: project.id, taskId: task.id });
+  }, [isNewForMe, task.id, project.id, markSeen]);
 
   const autosave = useTaskAutosave({
     projectId: project.id,
@@ -204,6 +206,7 @@ export function TaskDrawerForm({ project, task, meId, flushRef, onDeleted }: Tas
           <span className="font-heading text-lg font-bold wrap-anywhere">{task.title}</span>
         </ReadOnlyField>
       )}
+      <p className="-mt-3 text-sm text-fg-muted">{createdLine(task, project.members, meId)}</p>
 
       {/* One column on phones, so long names and dates never truncate. */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

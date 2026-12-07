@@ -24,6 +24,8 @@ type BoardColumnProps = {
   cardFlags: (task: BoardTask) => { isLocked: boolean; isNew: boolean };
   /** Quick add follows the member rule (a description first). */
   needsDescription: boolean;
+  /** "Members can add tasks" may be off: then no Add task here (the server refuses it too). */
+  canAddTasks?: boolean;
   isLastColumn: boolean;
   today: string;
   onOpenTask: (taskId: string) => void;
@@ -41,6 +43,7 @@ type BoardColumnProps = {
  */
 export function BoardColumn(props: BoardColumnProps) {
   const { projectId, column, tasks, rights, cardFlags, needsDescription, isLastColumn, today, onOpenTask } = props;
+  const { canAddTasks = true } = props;
   const { isCollapsed, isPhone, onToggle } = props;
   const bodyId = `column-body-${column.id}`;
   // Destructured: the hooks lint rule treats an object holding refs as a ref itself.
@@ -130,12 +133,14 @@ export function BoardColumn(props: BoardColumnProps) {
             </SortableContext>
           </div>
 
-          <QuickAddForm
-            projectId={projectId}
-            columnId={column.id}
-            columnName={column.name}
-            needsDescription={needsDescription}
-          />
+          {canAddTasks && (
+            <QuickAddForm
+              projectId={projectId}
+              columnId={column.id}
+              columnName={column.name}
+              needsDescription={needsDescription}
+            />
+          )}
         </div>
       </div>
     </section>

@@ -92,9 +92,21 @@ describe("markTaskSeen", () => {
     expect(prismaMock.task.update).not.toHaveBeenCalled();
   });
 
-  it("is the owner's alone", async () => {
-    givenTask(taskRow({ seenByOwnerAt: null }));
-    await expect(markTaskSeen("kim", "t1")).rejects.toMatchObject({ status: 403 });
-    await expect(markTaskSeen("sam", "t1")).rejects.toMatchObject({ status: 403 });
+  it("anyone else records that they've seen it, for themselves only (the owner's mark stays)", async () => {
+    givenTask(taskRow({ seenByOwnerAt: null, createdById: "alex" }));
+    for (const actor of ["kim", "sam"]) {
+      expect(await markTaskSeen(actor, "t1", NOW)).toMatchObject({ newForMe: false, newForOwner: true });
+      expect(prismaMock.taskSeen.upsert).toHaveBeenCalledWith({
+        where: { taskId_userId: { taskId: "t1", userId: actor } },
+        create: { taskId: "t1", userId: actor, seenAt: NOW },
+        update: {},
+      });
+    }
+    expect(prismaMock.task.update).not.toHaveBeenCalled();
+  });
+
+  it("is 404 for someone who isn't on the project", async () => {
+    await expect(markTaskSeen("stranger", "t1")).rejects.toMatchObject({ status: 404 });
+    expect(prismaMock.taskSeen.upsert).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { orderCards, toCardOrder, withCardPlaced } from "./cardOrder";
+import { orderCards, personalAboveIndex, toCardOrder, withCardPlaced } from "./cardOrder";
 
 const cards = (...ids: string[]) => ids.map((id) => ({ id }));
 const ids = (list: { id: string }[]) => list.map((item) => item.id);
@@ -47,5 +47,22 @@ describe("withCardPlaced", () => {
     expect(
       withCardPlaced(null, ["a", "t", "b"], { taskId: "t", index: 9, toColumnId: "todo", fromColumnId: "todo" })
     ).toEqual({ todo: ["a", "b", "t"] });
+  });
+});
+
+describe("personalAboveIndex", () => {
+  it("with no drop spot (Team view, the drawer, the dashboard), puts the card at the top of my order", () => {
+    expect(personalAboveIndex(["a", "b", "c"])).toBe(-1);
+    expect(personalAboveIndex([])).toBe(-1);
+  });
+
+  it("with neighbours, places it between them, like a drop in Your view", () => {
+    expect(personalAboveIndex(["a", "b", "c"], "a", "b")).toBe(0);
+    expect(personalAboveIndex(["a", "b", "c"], "c")).toBe(2);
+    expect(personalAboveIndex(["a", "b", "c"], undefined, "a")).toBe(-1);
+  });
+
+  it("returns null when a neighbour isn't in my order any more", () => {
+    expect(personalAboveIndex(["a", "b"], "gone")).toBeNull();
   });
 });

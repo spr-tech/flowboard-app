@@ -8,11 +8,12 @@ import { memberTakeLimitField } from "@/models/validations/projectValidation";
 import { useUpdateProjectMutation } from "@/services/projectsService";
 import { TAKE_LIMIT_MAX, TAKE_LIMIT_MIN } from "@/utilities/helpers/permissions";
 import { projectCan } from "@/utilities/helpers/projectPermissions";
+import { MembersAddTasksSwitch } from "./membersAddTasksSwitch";
 
 /** A number typed into the field saves after a short pause, so "12" isn't saved as "1" first. */
 const SAVE_DELAY_MS = 500;
 
-type TasksSectionProps = { project: Pick<ProjectDetail, "id" | "me" | "memberTakeLimit"> };
+type TasksSectionProps = { project: Pick<ProjectDetail, "id" | "me" | "memberTakeLimit" | "membersCanAddTasks"> };
 
 /**
  * Settings › Tasks: how many open tasks a member may take from the unassigned pool ("Assign to
@@ -30,9 +31,12 @@ export function TasksSection({ project }: TasksSectionProps) {
 
   if (!mayEdit) {
     return (
-      <p className="text-sm text-fg-secondary">
-        Members can take up to {project.memberTakeLimit} open tasks at a time. Only the owner can change this.
-      </p>
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-fg-secondary">
+          Members can take up to {project.memberTakeLimit} open tasks at a time. Only the owner can change this.
+        </p>
+        <MembersAddTasksSwitch project={project} mayEdit={false} />
+      </div>
     );
   }
 
@@ -60,6 +64,9 @@ export function TasksSection({ project }: TasksSectionProps) {
 
   return (
     <div className="flex flex-col gap-2">
+      <div className="mb-4 border-b border-line-subtle pb-4">
+        <MembersAddTasksSwitch project={project} mayEdit />
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor={fieldId}>Members can take up to</label>
         <input

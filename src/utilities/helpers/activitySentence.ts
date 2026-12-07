@@ -116,6 +116,8 @@ export function describeActivity(item: ActivityItem, meId: string | null): Activ
       return parts("made", str(meta.name), "a member");
     case "manager.permissions_changed":
       return parts("changed the permissions of", str(meta.name));
+    case "project.members_can_add_tasks_changed":
+      return parts(meta.to ? "let members add tasks in" : "stopped members adding tasks in", item.project.name);
     case "project.take_limit_changed":
       return parts(
         "set how many open tasks members can take in",
