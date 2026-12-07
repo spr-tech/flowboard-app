@@ -38,7 +38,13 @@ export function ColumnsSection({ project, meId }: { project: ProjectDetail; meId
         ))}
       </ol>
 
-      {mayAdd && <AddColumnForm projectId={project.id} layout="row" />}
+      {mayAdd && (
+        <AddColumnForm
+          projectId={project.id}
+          layout="row"
+          existingNames={project.columns.map((column) => column.name)}
+        />
+      )}
       <DeleteColumnDialog project={project} allowDeletingTasks={false} />
     </div>
   );

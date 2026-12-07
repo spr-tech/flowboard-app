@@ -72,4 +72,17 @@ describe("ColumnMenu", () => {
     expect(screen.queryByRole("menuitem", { name: "Delete column" })).not.toBeInTheDocument();
     expect(screen.getByText("A board needs at least one column.")).toBeInTheDocument();
   });
+  it("shows a manager Delete disabled on the done column, with the reason", async () => {
+    const { handlers, open } = openMenu({
+      isDone: true,
+      rights: { ...all, setDone: false, deleteBlocked: "Only the owner can delete the done column." },
+    });
+    await open();
+
+    const item = screen.getByRole("menuitem", { name: "Delete column" });
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByText("Only the owner can delete the done column.")).toBeInTheDocument();
+    await userEvent.click(item);
+    expect(handlers.onDelete).not.toHaveBeenCalled();
+  });
 });

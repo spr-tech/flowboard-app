@@ -1,6 +1,7 @@
 import { PROJECT_COLOUR_STYLES } from "@/utilities/constants/projectColours";
 import type { ProjectColour } from "@/utilities/enums/projectColours";
 import { cn } from "@/utilities/helpers/cn";
+import { firstCharacter } from "@/utilities/helpers/firstCharacter";
 
 const sizeClasses = {
   md: "size-14 rounded-[18px] text-[26px]",
@@ -16,7 +17,7 @@ type ProjectTileProps = {
 
 /** The project's colour square with its first letter. Decorative: the name is always next to it. */
 export function ProjectTile({ name, colour, size = "md", className }: ProjectTileProps) {
-  const initial = name.trim().charAt(0).toUpperCase() || "?";
+  const initial = firstCharacter(name).toUpperCase() || "?";
   return (
     <span
       aria-hidden

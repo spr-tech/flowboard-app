@@ -55,3 +55,13 @@ export function stubScreenWidth(initialWidth: number) {
 
 export const PHONE_WIDTH = 390;
 export const DESKTOP_WIDTH = 1440;
+
+/** The visitor asks for reduced motion (only that query matches). Undo with vi.unstubAllGlobals(). */
+export function stubReducedMotion() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    media: query,
+    matches: query === "(prefers-reduced-motion: reduce)",
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}

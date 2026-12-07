@@ -57,9 +57,14 @@ export async function deleteNote(userId: string, noteId: string): Promise<Delete
   return transaction(async (tx) => {
     const note = await tx.taskNote.findUnique({
       where: { id: noteId },
-      select: { id: true, authorId: true, task: { select: { id: true, title: true, projectId: true } } },
+      select: {
+        id: true,
+        authorId: true,
+        task: { select: { id: true, title: true, projectId: true, deletedAt: true } },
+      },
     });
-    if (!note) throw noteNotFound();
+    // A deleted task's notes are gone with it until Undo.
+    if (!note || note.task.deletedAt) throw noteNotFound();
     const membership = await requireMember(tx, userId, note.task.projectId).catch(() => {
       throw noteNotFound();
     });

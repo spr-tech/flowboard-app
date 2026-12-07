@@ -26,7 +26,8 @@ type QuickAddFormProps = {
 
 /**
  * "+ Add task" at the bottom of a column. The owner's and managers' quick add is instant: Enter adds
- * and keeps the field open for the next one; Esc closes. Members get a small form for the
+ * and keeps the field open for the next one (the new card lights up at the top of the column, but
+ * the column isn't scrolled to it, so this field stays in view); Esc closes. Members get a small form for the
  * description (and an optional due date) first. A failed add keeps the text so it can be tried again.
  */
 export function QuickAddForm({ projectId, columnId, columnName, needsDescription = false }: QuickAddFormProps) {
@@ -66,7 +67,8 @@ export function QuickAddForm({ projectId, columnId, columnName, needsDescription
 
   const onSubmit = async ({ title }: QuickAddValues) => {
     try {
-      await createTask({ projectId, columnId, title }).unwrap();
+      // Highlighted, but not scrolled to: this input stays in view for the next task.
+      await createTask({ projectId, columnId, title, scrollToNew: false }).unwrap();
       reset();
       setFocus("title");
     } catch (error) {

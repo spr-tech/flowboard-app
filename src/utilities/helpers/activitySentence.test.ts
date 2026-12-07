@@ -82,10 +82,42 @@ describe("activitySentence", () => {
     );
   });
 
-  it("says You for my own events, and 'it' inside the task drawer", () => {
+  it("says You for my own events", () => {
     const mine = item("task.moved", { to: "Done" }, { actor: { id: "me", name: "Alex", image: null } });
     expect(activitySentence(mine, "me")).toBe("You moved Fix sign-in to Done");
-    expect(activitySentence(mine, "me", true)).toBe("You moved it to Done");
+  });
+
+  it("names the task in every task sentence, never 'it'", () => {
+    const actions: [string, Record<string, unknown>][] = [
+      ["task.created", { column: "To do" }],
+      ["task.moved", { to: "Done" }],
+      ["task.completed", { to: "Done" }],
+      ["task.restored", {}],
+      ["task.updated", { fields: ["dueDate"] }],
+      ["task.updated", { fields: ["assigneeId"], assignee: null }],
+      ["task.taken", {}],
+      ["task.note_added", {}],
+      ["task.note_deleted", {}],
+    ];
+    for (const [action, meta] of actions) {
+      const sentence = say(action, { title: "Fix sign-in", ...meta });
+      expect(sentence).toContain("Fix sign-in");
+      expect(sentence).not.toMatch(/it/);
+    }
+    expect(say("task.updated", { fields: ["dueDate"] })).toBe("Ada Obi changed the due date of Fix sign-in");
+    expect(say("task.restored", { title: "Fix sign-in" })).toBe("Ada Obi restored Fix sign-in");
+    // A deleted task has no link any more; the title comes from meta.
+    expect(say("task.note_added", { title: "Gone task" }, { task: null })).toBe("Ada Obi added a note to Gone task");
+  });
+
+  it("says what became of the done column when it was deleted", () => {
+    expect(say("column.deleted", { name: "Done", newDone: "Shipped" })).toBe(
+      "Ada Obi deleted the column Done · Shipped is now the done column"
+    );
+    expect(say("column.deleted", { name: "Done", newDone: null })).toBe(
+      "Ada Obi deleted the column Done · No done column now"
+    );
+    expect(say("column.deleted", { name: "Review" })).toBe("Ada Obi deleted the column Review");
   });
 
   it("never breaks on an unknown action or missing details", () => {

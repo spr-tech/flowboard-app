@@ -1,12 +1,12 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "@/components/ui/toast/toast";
 import { dialogOpened, selectOpenDialog } from "@/stores/uiSlice";
 import { boardTask, projectDetail } from "@/test/projectFixtures";
 import { jsonResponse, mockFetch, renderWithStore } from "@/test/renderWithStore";
-import { BulkTasksDialog } from "./bulkTasksDialog";
+import { BulkTasksDialog, STEP_CLICK_GUARD_MS } from "./bulkTasksDialog";
 
 vi.mock("@/components/ui/toast/toast", () => ({ toast: vi.fn(), dismissToast: vi.fn() }));
 
@@ -58,17 +58,28 @@ async function paste(text: string) {
   await userEvent.paste(text);
 }
 
+/** Clicks "Check N tasks", then lets the double-tap guard pass (only Date is faked in this file). */
+async function checkTasks(name: string) {
+  await userEvent.click(screen.getByRole("button", { name }));
+  vi.setSystemTime(Date.now() + STEP_CLICK_GUARD_MS);
+}
+
 const cards = () => within(screen.getByRole("list", { name: "Tasks to create" })).getAllByRole("group");
 
 describe("BulkTasksDialog", () => {
-  beforeEach(() => vi.mocked(toast).mockClear());
+  beforeEach(() => {
+    vi.mocked(toast).mockClear();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-07T09:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
 
   it("pastes, says how it read them, checks, creates all, toasts and closes", async () => {
     const { store, posts } = open(created);
 
     await paste("- Write brief\n- Book venue\n- Order food");
     expect(screen.getByText("Read as 3 lines")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Check 3 tasks" }));
+    await checkTasks("Check 3 tasks");
 
     expect(screen.getByRole("dialog", { name: "Check 3 tasks" })).toBeInTheDocument();
     expect(cards()).toHaveLength(3);
@@ -112,7 +123,7 @@ describe("BulkTasksDialog", () => {
     await paste("Title\tAssignee\tPriority\tDue\tEstimate\nShip it\tsam@flowboard.app\turgent\t03/04/2026\t3");
 
     expect(screen.getByText("Read as a spreadsheet, 5 columns (ignored: Estimate)")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Check 1 task" }));
+    await checkTasks("Check 1 task");
 
     const card = cards()[0];
     expect(within(card).getByRole("combobox", { name: "Assignee" })).toHaveValue("sam");
@@ -123,7 +134,7 @@ describe("BulkTasksDialog", () => {
   it("warns about duplicates against the board and within the paste", async () => {
     open();
     await paste("write the  BRIEF\nBook venue\nbook venue");
-    await userEvent.click(screen.getByRole("button", { name: "Check 3 tasks" }));
+    await checkTasks("Check 3 tasks");
 
     expect(within(cards()[0]).getByText("Already on the board, in In progress")).toBeInTheDocument();
     expect(within(cards()[2]).getByText("Same title as card 2")).toBeInTheDocument();
@@ -132,7 +143,7 @@ describe("BulkTasksDialog", () => {
   it("a card with no title: Create points at it instead of sending", async () => {
     const { posts } = open();
     await paste("A\tdesc\n\tOrphan description");
-    await userEvent.click(screen.getByRole("button", { name: "Check 2 tasks" }));
+    await checkTasks("Check 2 tasks");
 
     expect(screen.getByRole("alert")).toHaveTextContent("Card 2 has no title. Fill it in or remove the card.");
     await userEvent.click(screen.getByRole("button", { name: "Create 2 tasks" }));
@@ -155,7 +166,7 @@ describe("BulkTasksDialog", () => {
       })
     );
     await paste("One\nTwo");
-    await userEvent.click(screen.getByRole("button", { name: "Check 2 tasks" }));
+    await checkTasks("Check 2 tasks");
     await userEvent.clear(within(cards()[0]).getByRole("textbox", { name: "Title" }));
     await userEvent.type(within(cards()[0]).getByRole("textbox", { name: "Title" }), "One edited");
     await userEvent.click(screen.getByRole("button", { name: "Create 2 tasks" }));
@@ -176,7 +187,7 @@ describe("BulkTasksDialog", () => {
     let release: (response: Response) => void = () => {};
     const { posts } = open(() => new Promise<Response>((resolve) => (release = resolve)));
     await paste("One");
-    await userEvent.click(screen.getByRole("button", { name: "Check 1 task" }));
+    await checkTasks("Check 1 task");
 
     const create = screen.getByRole("button", { name: "Create 1 task" });
     await userEvent.click(create);
@@ -226,10 +237,35 @@ describe("BulkTasksDialog", () => {
     it("asks on the check step too, counting the cards", async () => {
       open();
       await paste("A\nB\nC");
-      await userEvent.click(screen.getByRole("button", { name: "Check 3 tasks" }));
+      await checkTasks("Check 3 tasks");
       await userEvent.click(screen.getByRole("button", { name: "Remove card 1" }));
       await userEvent.keyboard("{Escape}");
       expect(await screen.findByRole("dialog", { name: "Discard 2 pasted tasks?" })).toBeInTheDocument();
     });
+  });
+  it("ignores Create for a moment after Check, so a double-tap can't skip the review", async () => {
+    const { posts } = open(created);
+    await paste("- Write brief");
+    await userEvent.click(screen.getByRole("button", { name: "Check 1 task" }));
+
+    // The second tap of a double-tap lands on Create, in the same spot.
+    await userEvent.click(screen.getByRole("button", { name: "Create 1 task" }));
+    vi.setSystemTime(Date.now() + STEP_CLICK_GUARD_MS - 1);
+    await userEvent.click(screen.getByRole("button", { name: "Create 1 task" }));
+    expect(posts()).toHaveLength(0);
+
+    vi.setSystemTime(Date.now() + 1);
+    await userEvent.click(screen.getByRole("button", { name: "Create 1 task" }));
+    await vi.waitFor(() => expect(posts()).toHaveLength(1));
+  });
+
+  it("over 50 tasks, Create is disabled (not just ignored) and the note says how many to remove", async () => {
+    const { posts } = open(created);
+    await paste(Array.from({ length: 52 }, (_, i) => `- Task ${i + 1}`).join("\n"));
+    await checkTasks("Check 52 tasks");
+
+    expect(screen.getByRole("button", { name: "Create 52 tasks" })).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Remove 2 cards to continue.");
+    expect(posts()).toHaveLength(0);
   });
 });

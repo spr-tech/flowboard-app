@@ -15,7 +15,8 @@ const activitySelect = {
   createdAt: true,
   actor: { select: { id: true, name: true, image: true } },
   project: { select: { id: true, name: true, colour: true } },
-  task: { select: { id: true, title: true } },
+  // deletedAt: a deleted task gets no link (see toActivityItem).
+  task: { select: { id: true, title: true, deletedAt: true } },
 } as const;
 
 type ActivityRow = Prisma.ActivityGetPayload<{ select: typeof activitySelect }>;
@@ -29,7 +30,8 @@ function toActivityItem(row: ActivityRow): ActivityItem {
     createdAt: row.createdAt.toISOString(),
     actor: row.actor,
     project: row.project,
-    task: row.task,
+    // A deleted task (soft delete) has no page to open: the sentence keeps its title from meta.
+    task: row.task && !row.task.deletedAt ? { id: row.task.id, title: row.task.title } : null,
   };
 }
 

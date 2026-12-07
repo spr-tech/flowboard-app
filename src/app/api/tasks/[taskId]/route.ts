@@ -7,7 +7,7 @@ export const PATCH = route({ auth: true, params: taskParamsSchema, body: updateT
   updateTask(user.id, params.taskId, body)
 );
 
-/** Delete the task (members: only tasks they created). Its activity stays. */
+/** Delete the task (members: only tasks they created): a soft delete that Undo can reverse. */
 export const DELETE = route({ auth: true, params: taskParamsSchema }, ({ user, params }) =>
   deleteTask(user.id, params.taskId)
 );

@@ -74,6 +74,18 @@ describe("getTeamActivity", () => {
     expect((await getTeamActivity("me")).items[0].meta).toBeNull();
   });
 
+  it("gives a deleted task no link (soft delete); the sentence keeps its title from meta", async () => {
+    prismaMock.activity.findMany.mockResolvedValue([
+      { ...row, task: { id: "t1", title: "Fix sign-in", deletedAt: new Date("2026-11-23T11:00:00Z") } },
+      { ...row, id: "a2", task: { id: "t2", title: "Live one", deletedAt: null } },
+    ] as never);
+
+    const { items } = await getTeamActivity("me");
+
+    expect(items[0].task).toBeNull();
+    expect(items[1].task).toEqual({ id: "t2", title: "Live one" });
+  });
+
   it("writes cursors the query schema reads back", () => {
     const cursor = activityCursor({ createdAt: new Date("2026-11-23T10:00:00.123Z"), id: "cmwabc123" });
     expect(activityPageQuerySchema.parse({ cursor }).cursor).toEqual({
