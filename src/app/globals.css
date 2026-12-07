@@ -332,6 +332,8 @@
   /* The landing phone menu: the cream cover fades in while its contents slide 12px down into place. */
   --animate-menu-in: menu-in 0.25s var(--ease-entrance) both;
   --animate-menu-cover-in: menu-cover-in 0.25s var(--ease-entrance) both;
+  /* A warning that has just appeared (FieldWarning): grows to 108% and back, twice, in 1s, once. */
+  --animate-attention: attention 1s ease-in-out 1;
 
   /* Headline words come up from below with a slight twist. */
   @keyframes rise {
@@ -380,6 +382,17 @@
   @keyframes menu-cover-in {
     from {
       opacity: 0;
+    }
+  }
+  @keyframes attention {
+    0%,
+    50%,
+    100% {
+      transform: scale(1);
+    }
+    25%,
+    75% {
+      transform: scale(1.08);
     }
   }
   /* A task card that turns over from "to do" to "done", rests, and turns back. */
@@ -683,6 +696,7 @@
   .animate-tilt-on-scroll,
   .animate-menu-in,
   .animate-menu-cover-in,
+  .animate-attention,
   .load-in,
   .pop-then-wiggle,
   .pop-then-float,

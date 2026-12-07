@@ -35,14 +35,14 @@ export async function requireColumn(db: Db, projectId: string, columnId: string)
   return column;
 }
 
-/** The position after the column's last task (1000 in an empty column). */
-async function bottomPosition(db: Db, columnId: string) {
-  const last = await db.task.findFirst({
+/** The position above the column's first task (1000 in an empty column). */
+async function topPosition(db: Db, columnId: string) {
+  const first = await db.task.findFirst({
     where: { columnId, ...notDeleted },
-    orderBy: positionOrder("desc"),
+    orderBy: positionOrder("asc"),
     select: { position: true },
   });
-  return positionBetween(last?.position ?? null, null);
+  return positionBetween(null, first?.position ?? null);
 }
 
 const shortDescription = () =>
@@ -75,7 +75,8 @@ export type CreateTaskInput = {
 };
 
 /**
- * New tasks go at the bottom of their column, MEDIUM. The owner, and managers who may assign,
+ * New tasks go at the top of their column, MEDIUM, so whoever watches the column sees them first
+ * (members with their own card order too: see orderCards). The owner, and managers who may assign,
  * choose (or skip) the assignee, description and due date. Everyone else follows the member rule:
  * the task is theirs, with a description of at least 20 characters; the due date is set now or
  * never. Tasks created by members wait for the owner to open them ("New").
@@ -111,7 +112,7 @@ export async function createTask(
         description,
         dueDate: input.dueDate ? dayToDate(input.dueDate) : null,
         assigneeId,
-        position: await bottomPosition(tx, column.id),
+        position: await topPosition(tx, column.id),
         createdById: userId,
         // Added straight into the done column: it's finished as of now.
         completedAt: column.isDone ? now : null,

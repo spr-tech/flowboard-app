@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button/button";
 import { FormFieldset } from "@/components/ui/form/formFieldset";
+import { FieldWarning } from "@/components/ui/input/fieldWarning";
 import { toast } from "@/components/ui/toast/toast";
 import { COLUMN_NAME_MAX, createColumnSchema } from "@/models/validations/boardValidation";
 import { useCreateColumnMutation } from "@/services/columnsService";
@@ -100,11 +101,8 @@ export function AddColumnForm({ projectId, layout = "board", existingNames = [] 
             {errors.name.message}
           </p>
         ) : (
-          sameName && (
-            <p role="status" className="text-xs text-fg-secondary">
-              You already have a column called {sameName}.
-            </p>
-          )
+          // Allowed (Add still works), but usually a mistake.
+          sameName && <FieldWarning text={`You already have a column called ${sameName}.`} className="text-xs" />
         )}
         {layout === "board" ? (
           <Button text="Cancel" variant="ghost" size="sm" className="self-start" onClick={close} />

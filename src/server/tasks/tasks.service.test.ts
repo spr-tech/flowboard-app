@@ -49,11 +49,12 @@ function givenTask(task = taskRow(), target: keyof typeof columns = "doing") {
 beforeEach(() => resetPrismaMock());
 
 describe("createTask", () => {
-  it("adds the task at the bottom, MEDIUM and unassigned by default, with a task.created row", async () => {
+  it("adds the task at the top, MEDIUM and unassigned by default, with a task.created row", async () => {
     prismaMock.projectMember.findUnique.mockResolvedValue(owner as never);
     prismaMock.column.findFirst.mockResolvedValue(columns.todo as never);
+    // The column's first task.
     prismaMock.task.findFirst.mockResolvedValue({ position: 4000 } as never);
-    prismaMock.task.create.mockResolvedValue(taskRow({ position: 5000 }) as never);
+    prismaMock.task.create.mockResolvedValue(taskRow({ position: 3000 }) as never);
 
     const task = await createTask("u1", "p1", { title: "Fix login", columnId: "todo" }, NOW);
 
@@ -64,12 +65,17 @@ describe("createTask", () => {
       description: null,
       dueDate: null,
       assigneeId: null,
-      position: 5000,
+      position: 3000,
       createdById: "u1",
       completedAt: null,
       seenByOwnerAt: NOW,
     });
-    expect(task).toMatchObject({ priority: "MEDIUM", assignee: null, position: 5000 });
+    expect(prismaMock.task.findFirst.mock.calls[0][0]?.orderBy).toEqual([
+      { position: "asc" },
+      { createdAt: "asc" },
+      { id: "asc" },
+    ]);
+    expect(task).toMatchObject({ priority: "MEDIUM", assignee: null, position: 3000 });
     expect(prismaMock.activity.create.mock.calls[0][0].data).toMatchObject({
       action: "task.created",
       meta: { title: "Fix login", column: "To do" },

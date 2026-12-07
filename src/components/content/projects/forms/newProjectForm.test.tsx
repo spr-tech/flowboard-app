@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { stubReducedMotion } from "@/test/matchMedia";
 import { jsonResponse, mockFetch, renderWithStore } from "@/test/renderWithStore";
 import { NewProjectForm } from "./newProjectForm";
 
@@ -97,7 +98,53 @@ describe("NewProjectForm", () => {
 
     await userEvent.type(screen.getByLabelText("Project name"), "bug  TEST");
 
-    expect(await screen.findByText("You already have a project called Bug test.")).toBeInTheDocument();
+    const warning = await screen.findByRole("status");
+    expect(warning).toHaveTextContent("You already have a project called Bug test.");
+    expect(warning).toHaveClass("text-warning");
+    expect(warning.querySelector("svg.lucide-triangle-alert")).not.toBeNull();
+    expect(screen.getByLabelText("Project name")).toHaveAccessibleDescription(
+      "You already have a project called Bug test."
+    );
+    expect(screen.getByLabelText("Project name")).not.toHaveAttribute("aria-invalid");
     expect(screen.getByRole("button", { name: "Create project" })).toBeEnabled();
+  });
+
+  it("animates the warning each time it appears, not while it stays", async () => {
+    mockFetch(() =>
+      jsonResponse(200, [
+        { id: "p9", name: "Alph" },
+        { id: "p8", name: "Alpha" },
+      ])
+    );
+    renderWithStore(<NewProjectForm onCreated={vi.fn()} onCancel={vi.fn()} />);
+    const name = screen.getByLabelText("Project name");
+
+    await userEvent.type(name, "Alph");
+    const first = (await screen.findByText("You already have a project called Alph.")).parentElement;
+    expect(first).toHaveClass("animate-attention");
+
+    // Still a duplicate (of another project): the same warning, so the animation doesn't restart.
+    await userEvent.type(name, "a");
+    expect(screen.getByText("You already have a project called Alpha.").parentElement).toBe(first);
+
+    // Unique, then a duplicate again: a fresh warning, which plays again.
+    await userEvent.type(name, "s");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    await userEvent.type(name, "{Backspace}");
+    const again = screen.getByText("You already have a project called Alpha.").parentElement;
+    expect(again).not.toBe(first);
+    expect(again).toHaveClass("animate-attention");
+  });
+
+  it("doesn't animate the warning under reduced motion", async () => {
+    stubReducedMotion();
+    mockFetch(() => jsonResponse(200, [{ id: "p9", name: "Bug test" }]));
+    renderWithStore(<NewProjectForm onCreated={vi.fn()} onCancel={vi.fn()} />);
+
+    await userEvent.type(screen.getByLabelText("Project name"), "Bug test");
+
+    const text = await screen.findByText("You already have a project called Bug test.");
+    expect(text.parentElement).not.toHaveClass("animate-attention");
+    vi.unstubAllGlobals();
   });
 });

@@ -5,6 +5,7 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 import { Input as InputPrimitive } from "@/components/ui/primitives/input";
 import { Label } from "@/components/ui/primitives/label";
 import { cn } from "@/utilities/helpers/cn";
+import { FieldWarning } from "./fieldWarning";
 
 // ComponentProps (not InputHTMLAttributes) includes `ref`, which React Hook Form needs to focus a field with an error.
 export type InputProps = ComponentProps<"input"> & {
@@ -12,6 +13,8 @@ export type InputProps = ComponentProps<"input"> & {
   helperText?: string;
   /** Shown instead of the helper text, and marks the field invalid for screen readers. */
   error?: string;
+  /** A warning that doesn't block the form (amber, with an icon); shown instead of the helper text. */
+  warning?: string;
   /** Shown at the right end of the label row, such as a "Forgot password?" link. */
   labelEnd?: ReactNode;
   /** Sits inside the field at its right edge, such as a show-password button. */
@@ -23,6 +26,7 @@ export function Input({
   label,
   helperText,
   error,
+  warning,
   labelEnd,
   endAdornment,
   required,
@@ -33,7 +37,7 @@ export function Input({
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const messageId = `${inputId}-message`;
-  const message = error ?? helperText;
+  const message = error ?? warning ?? helperText;
 
   return (
     <div className="flex flex-col gap-2">
@@ -70,10 +74,14 @@ export function Input({
         />
         {endAdornment && <div className="absolute top-1 right-1">{endAdornment}</div>}
       </div>
-      {message && (
-        <p id={messageId} className={cn("text-sm", error ? "text-danger" : "text-fg-muted")}>
-          {message}
-        </p>
+      {!error && warning ? (
+        <FieldWarning id={messageId} text={warning} />
+      ) : (
+        message && (
+          <p id={messageId} className={cn("text-sm", error ? "text-danger" : "text-fg-muted")}>
+            {message}
+          </p>
+        )
       )}
     </div>
   );

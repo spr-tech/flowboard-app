@@ -109,7 +109,11 @@ describe("ColumnsSection", () => {
 
     await userEvent.type(screen.getByRole("textbox", { name: "New column name" }), "done");
 
-    expect(screen.getByRole("status")).toHaveTextContent("You already have a column called Done.");
+    const warning = screen.getByRole("status");
+    expect(warning).toHaveTextContent("You already have a column called Done.");
+    expect(warning).toHaveClass("text-warning");
+    expect(warning.querySelector("svg.lucide-triangle-alert")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText("You already have a column called Done.").parentElement).toHaveClass("animate-attention");
     expect(screen.getByRole("button", { name: "Add column" })).toBeEnabled();
   });
 });

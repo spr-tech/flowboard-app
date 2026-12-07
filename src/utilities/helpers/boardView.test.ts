@@ -124,6 +124,30 @@ describe("orderedColumn: ties and personal order", () => {
   });
 });
 
+describe("new tasks on top", () => {
+  // The team order: a, b, c. My own order: c, a, b.
+  const tasks = [task("a", { position: 1000 }), task("b", { position: 2000 }), task("c", { position: 3000 })];
+  const cardOrder = { todo: ["c", "a", "b"] };
+
+  it("shows a new task (above the team's first card) first, for the team order and for my own", () => {
+    const withNew = [...tasks, task("n", { position: 0 })];
+    expect(ids(orderedColumn(withNew, "todo"))).toEqual(["n", "a", "b", "c"]);
+    expect(ids(orderedColumn(withNew, "todo", cardOrder))).toEqual(["n", "c", "a", "b"]);
+  });
+
+  it("shows a bulk batch on top in the order pasted, before my saved order", () => {
+    // The server hands out 1000 steps above the old first card: first pasted is topmost.
+    const withBatch = [
+      ...tasks,
+      task("p3", { position: 0 }),
+      task("p1", { position: -2000 }),
+      task("p2", { position: -1000 }),
+    ];
+    expect(ids(orderedColumn(withBatch, "todo", cardOrder))).toEqual(["p1", "p2", "p3", "c", "a", "b"]);
+    expect(cardOrder.todo).toEqual(["c", "a", "b"]);
+  });
+});
+
 describe("finishedLate (tests run in America/New_York)", () => {
   it("is true only when finished after the due day, in my own zone", () => {
     // 1 Dec 23:30 in New York is already 2 Dec in UTC: still on time for a 1 Dec due date.

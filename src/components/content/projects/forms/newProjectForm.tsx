@@ -45,7 +45,8 @@ export function NewProjectForm({ onCreated, onCancel }: NewProjectFormProps) {
   const [name, colour, description] = useWatch({ control, name: ["name", "colour", "description"] });
   const trimmedName = name.trim();
   const trimmedDescription = (description ?? "").trim();
-  // A same name is allowed, but usually a mistake: say so (the list is already cached).
+  // A same name is allowed, but usually a mistake: warn (amber, doesn't block Create). The list is
+  // already cached.
   const { data: myProjects } = useProjects();
   const sameName = duplicateName(name, myProjects?.map((project) => project.name) ?? []);
 
@@ -84,7 +85,7 @@ export function NewProjectForm({ onCreated, onCancel }: NewProjectFormProps) {
           label="Project name"
           placeholder="e.g. Website relaunch"
           maxLength={PROJECT_NAME_MAX}
-          helperText={sameName ? `You already have a project called ${sameName}.` : undefined}
+          warning={sameName ? `You already have a project called ${sameName}.` : undefined}
           autoComplete="off"
           autoFocus
         />
