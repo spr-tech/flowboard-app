@@ -24,7 +24,7 @@ describe("NewProjectForm", () => {
   it("posts the name and chosen colour, then hands back the new project", async () => {
     const created = { id: "p1", name: "Launch", colour: "teal" };
     const fetchMock = mockFetch((request) =>
-      request.method === "POST" ? jsonResponse(201, created) : jsonResponse(200, [])
+      request.method === "POST" ? jsonResponse(201, { id: "p1", name: "Launch" }) : jsonResponse(200, [])
     );
     const onCreated = vi.fn();
     renderWithStore(<NewProjectForm onCreated={onCreated} onCancel={vi.fn()} />);
