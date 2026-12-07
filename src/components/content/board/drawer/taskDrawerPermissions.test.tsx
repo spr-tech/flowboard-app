@@ -131,6 +131,17 @@ describe("TaskDrawer: what I may change", () => {
     expect(new URL(writes()[0].url).pathname).toBe("/api/tasks/a/seen");
   });
 
+  it("a member opening a task that's new for them clears their New badge; an old one sends nothing", async () => {
+    const fresh = await openDrawer({ newForMe: true, createdById: "demo" }, { role: "MEMBER" });
+    await vi.waitFor(() => expect(fresh.writes()).toHaveLength(1));
+    expect(new URL(fresh.writes()[0].url).pathname).toBe("/api/tasks/a/seen");
+    fresh.unmount();
+
+    const old = await openDrawer({ newForMe: false, newForOwner: true }, { role: "MEMBER" });
+    await screen.findByText("Same on iOS");
+    expect(old.writes()).toHaveLength(0);
+  });
+
   it("notes: anyone adds one; delete shows on my own notes only, and on every note for the owner", async () => {
     const member = await openDrawer({ assignee: sam }, { role: "MEMBER" });
     await screen.findByText("Same on iOS");

@@ -21,6 +21,7 @@ export const taskSelect = {
   createdById: true,
   takenFromPoolAt: true,
   seenByOwnerAt: true,
+  newForMembers: true,
   assignee: { select: { id: true, name: true, image: true } },
 } as const;
 

@@ -67,6 +67,7 @@ describe("createTask", () => {
       createdById: "u1",
       completedAt: null,
       seenByOwnerAt: NOW,
+      newForMembers: true,
     });
     expect(task).toMatchObject({ priority: "MEDIUM", assignee: null, position: 5000 });
     expect(prismaMock.activity.create.mock.calls[0][0].data).toMatchObject({

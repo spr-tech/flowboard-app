@@ -2,55 +2,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mockGroupBy, prismaMock, resetPrismaMock } from "@/test/prismaMock";
-import {
-  createProject,
-  DEFAULT_COLUMNS,
-  deleteProject,
-  getProject,
-  leaveProject,
-  listProjects,
-  updateProject,
-} from "./projects.service";
+import { detailRow, joinedAt, member, owner } from "@/test/projectRows";
+import { createProject, DEFAULT_COLUMNS, getProject, listProjects } from "./projects.service";
 
 vi.mock("@/server/lib/prisma", async () => (await import("@/test/prismaMock")).prismaModule());
-
-const joinedAt = new Date("2026-11-01T09:00:00Z");
-const owner = { role: "OWNER", pinnedAt: null, lastOpenedAt: null, joinedAt } as const;
-const member = { ...owner, role: "MEMBER" } as const;
-
-const column = (id: string, name: string, position: number, isDone: boolean, tasks: number, creator: string) => ({
-  id,
-  name,
-  position,
-  isDone,
-  createdAt: joinedAt,
-  createdBy: { id: creator, name: creator === "u1" ? "Ada" : "Sam" },
-  _count: { tasks },
-});
-
-/** What loadDetail reads: the project, its columns, its members and my membership. */
-function detailRow(overrides: Record<string, unknown> = {}) {
-  return {
-    id: "p1",
-    name: "Website relaunch",
-    description: null,
-    colour: "vermilion",
-    memberTakeLimit: 5,
-    createdAt: joinedAt,
-    updatedAt: joinedAt,
-    columns: [
-      column("c1", "To do", 1000, false, 2, "u1"),
-      column("c2", "Sam's", 2000, false, 0, "u2"),
-      column("c3", "Done", 3000, true, 1, "u1"),
-    ],
-    members: [
-      { ...owner, columnOrder: null, user: { id: "u1", name: "Ada", image: null } },
-      { ...member, columnOrder: ["c3", "c1"], user: { id: "u2", name: "Sam", image: null } },
-    ],
-    ...overrides,
-  };
-}
-
 beforeEach(() => {
   resetPrismaMock();
   prismaMock.task.findMany.mockResolvedValue([]);
@@ -212,6 +167,7 @@ describe("getProject", () => {
         createdById: "u2",
         takenFromPool: true,
         newForOwner: true,
+        newForMe: false,
       },
     ]);
     expect(prismaMock.task.findMany).toHaveBeenCalledWith(
@@ -224,6 +180,55 @@ describe("getProject", () => {
       select: { columns: { orderBy: unknown } };
     };
     expect(projectQuery.select.columns.orderBy).toEqual([{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }]);
+  });
+
+  it("marks the owner's and managers' new tasks New for each member until that member opens them", async () => {
+    prismaMock.projectMember.updateMany.mockResolvedValue({ count: 0 });
+    prismaMock.project.findUnique.mockResolvedValue(detailRow() as never);
+    const row = (id: string, overrides: Record<string, unknown>) => ({
+      id,
+      projectId: "p1",
+      columnId: "c1",
+      title: id,
+      description: null,
+      priority: "MEDIUM",
+      position: 1000,
+      dueDate: null,
+      completedAt: null,
+      createdAt: joinedAt,
+      createdById: "u1",
+      takenFromPoolAt: null,
+      seenByOwnerAt: joinedAt,
+      assignee: null,
+      newForMembers: true,
+      seenBy: [],
+      ...overrides,
+    });
+    prismaMock.task.findMany.mockResolvedValue([
+      row("fresh", {}),
+      row("opened", { seenBy: [{ userId: "u2" }] }),
+      // From before the badge existed: never New, so old tasks don't flood the board.
+      row("old", { newForMembers: false }),
+      row("mine", { createdById: "u2" }),
+    ] as never);
+
+    const asMember = await getProject("u2", "p1");
+    expect(asMember.tasks.map((task) => [task.id, task.newForMe])).toEqual([
+      ["fresh", true],
+      ["opened", false],
+      ["old", false],
+      ["mine", false],
+    ]);
+    // Only my own "seen" rows are loaded.
+    expect(prismaMock.task.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({ seenBy: { where: { userId: "u2" }, select: { userId: true } } }),
+      })
+    );
+
+    // The owner has their own badge (newForOwner) instead.
+    const asOwner = await getProject("u1", "p1");
+    expect(asOwner.tasks.every((task) => task.newForMe === false)).toBe(true);
   });
 
   it("returns a member's own column order", async () => {
@@ -283,167 +288,5 @@ describe("createProject", () => {
 
     expect(prismaMock.project.create.mock.calls[0][0].data).toMatchObject({ description: "For the launch" });
     expect(detail.description).toBe("For the launch");
-  });
-});
-
-describe("updateProject", () => {
-  beforeEach(() => {
-    prismaMock.project.findUniqueOrThrow.mockResolvedValue({
-      name: "Old name",
-      colour: "vermilion",
-      description: null,
-      memberTakeLimit: 5,
-    } as never);
-    prismaMock.project.findUnique.mockResolvedValue(detailRow() as never);
-  });
-
-  it("changes the take limit with a project.take_limit_changed row (owner only)", async () => {
-    prismaMock.projectMember.findUnique.mockResolvedValue(owner as never);
-
-    await updateProject("u1", "p1", { memberTakeLimit: 8 });
-
-    expect(prismaMock.project.update).toHaveBeenCalledWith({ where: { id: "p1" }, data: { memberTakeLimit: 8 } });
-    expect(prismaMock.activity.create).toHaveBeenCalledWith({
-      data: { projectId: "p1", actorId: "u1", action: "project.take_limit_changed", meta: { from: 5, to: 8 } },
-    });
-  });
-
-  it("refuses settings to a manager with every switch on (403 OWNER_ONLY)", async () => {
-    prismaMock.projectMember.findUnique.mockResolvedValue({
-      ...owner,
-      role: "MANAGER",
-      permissions: {
-        createAndAssign: true,
-        editAnyTask: true,
-        moveAnyTask: true,
-        teamOrder: true,
-        manageColumns: true,
-        deleteAnyTask: true,
-        deleteColumns: true,
-        inviteMembers: true,
-        removeMembers: true,
-      },
-    } as never);
-
-    await expect(updateProject("u1", "p1", { memberTakeLimit: 8 })).rejects.toMatchObject({
-      status: 403,
-      code: "OWNER_ONLY",
-    });
-    expect(prismaMock.project.update).not.toHaveBeenCalled();
-  });
-
-  it("lets the owner rename and recolour, with the before and after in the Activity row", async () => {
-    prismaMock.projectMember.findUnique.mockResolvedValue(owner as never);
-
-    await updateProject("u1", "p1", { name: "New name", colour: "plum" });
-
-    expect(prismaMock.project.update).toHaveBeenCalledWith({
-      where: { id: "p1" },
-      data: { name: "New name", colour: "plum" },
-    });
-    expect(prismaMock.activity.create).toHaveBeenCalledWith({
-      data: {
-        projectId: "p1",
-        actorId: "u1",
-        action: "project.updated",
-        meta: { from: { name: "Old name", colour: "vermilion" }, to: { name: "New name", colour: "plum" } },
-      },
-    });
-  });
-
-  it("writes nothing when nothing actually changed", async () => {
-    prismaMock.projectMember.findUnique.mockResolvedValue(owner as never);
-
-    await updateProject("u1", "p1", { name: "Old name" });
-
-    expect(prismaMock.project.update).not.toHaveBeenCalled();
-    expect(prismaMock.activity.create).not.toHaveBeenCalled();
-  });
-
-  it("adds, changes and clears the description, with it in the before and after", async () => {
-    prismaMock.projectMember.findUnique.mockResolvedValue(owner as never);
-
-    await updateProject("u1", "p1", { description: "For the launch" });
-
-    expect(prismaMock.project.update.mock.calls[0][0].data).toEqual({ description: "For the launch" });
-    expect(prismaMock.activity.create.mock.calls[0][0].data).toMatchObject({
-      action: "project.updated",
-      meta: { from: { description: null }, to: { description: "For the launch" } },
-    });
-  });
-
-  it("answers 403 to a member and 404 to a non-member", async () => {
-    prismaMock.projectMember.findUnique.mockResolvedValueOnce(member as never).mockResolvedValueOnce(null);
-
-    await expect(updateProject("u2", "p1", { name: "Mine now" })).rejects.toMatchObject({
-      status: 403,
-      code: "OWNER_ONLY",
-    });
-    await expect(updateProject("u3", "p1", { name: "Mine now" })).rejects.toMatchObject({ status: 404 });
-    expect(prismaMock.project.update).not.toHaveBeenCalled();
-  });
-});
-
-describe("deleteProject", () => {
-  beforeEach(() => {
-    prismaMock.project.findUniqueOrThrow.mockResolvedValue({ name: "Website relaunch" } as never);
-  });
-
-  it("refuses a name that isn't exactly the project's, with a field message", async () => {
-    prismaMock.projectMember.findUnique.mockResolvedValue(owner as never);
-
-    await expect(deleteProject("u1", "p1", "website relaunch")).rejects.toMatchObject({
-      status: 400,
-      code: "NAME_MISMATCH",
-      fields: { name: expect.any(String) },
-    });
-    expect(prismaMock.project.delete).not.toHaveBeenCalled();
-  });
-
-  it("deletes with the exact name", async () => {
-    prismaMock.projectMember.findUnique.mockResolvedValue(owner as never);
-
-    expect(await deleteProject("u1", "p1", "Website relaunch")).toEqual({ id: "p1" });
-    expect(prismaMock.project.delete).toHaveBeenCalledWith({ where: { id: "p1" } });
-  });
-
-  it("answers 403 to a member, even with the right name", async () => {
-    prismaMock.projectMember.findUnique.mockResolvedValue(member as never);
-
-    await expect(deleteProject("u2", "p1", "Website relaunch")).rejects.toMatchObject({ status: 403 });
-    expect(prismaMock.project.delete).not.toHaveBeenCalled();
-  });
-});
-
-describe("leaveProject", () => {
-  it("unassigns my tasks, records the leave and removes my membership, in one transaction", async () => {
-    prismaMock.projectMember.findUnique.mockResolvedValue(member as never);
-    prismaMock.task.updateMany.mockResolvedValue({ count: 3 });
-
-    expect(await leaveProject("u2", "p1")).toEqual({ projectId: "p1", unassignedTaskCount: 3 });
-    expect(prismaMock.$transaction).toHaveBeenCalledTimes(1);
-    expect(prismaMock.task.updateMany).toHaveBeenCalledWith({
-      where: { projectId: "p1", assigneeId: "u2" },
-      data: { assigneeId: null },
-    });
-    expect(prismaMock.activity.create).toHaveBeenCalledWith({
-      data: { projectId: "p1", actorId: "u2", action: "member.left", meta: { unassignedTaskCount: 3 } },
-    });
-    expect(prismaMock.projectMember.delete).toHaveBeenCalledWith({
-      where: { userId_projectId: { userId: "u2", projectId: "p1" } },
-    });
-  });
-
-  it("won't let the owner leave", async () => {
-    prismaMock.projectMember.findUnique.mockResolvedValue(owner as never);
-
-    await expect(leaveProject("u1", "p1")).rejects.toMatchObject({ status: 403, code: "OWNER_CANNOT_LEAVE" });
-    expect(prismaMock.projectMember.delete).not.toHaveBeenCalled();
-  });
-
-  it("answers 404 to a non-member", async () => {
-    prismaMock.projectMember.findUnique.mockResolvedValue(null);
-
-    await expect(leaveProject("u3", "p1")).rejects.toMatchObject({ status: 404 });
   });
 });

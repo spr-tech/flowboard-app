@@ -13,6 +13,7 @@ export type UpdateProjectRequest = {
   colour?: ProjectColour;
   description?: string | null;
   memberTakeLimit?: number;
+  membersCanAddTasks?: boolean;
 };
 
 /** DELETE /api/projects/:projectId: the typed confirmation. */

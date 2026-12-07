@@ -18,6 +18,8 @@ export type MoveColumnArgs = { projectId: string; columnId: string; afterColumnI
 export type ColumnOrderArgs = { projectId: string; columnIds: string[] };
 export type DeleteColumnArgs = { projectId: string; columnId: string } & DeleteColumnRequestBody;
 type ColumnOrderResponse = { projectId: string; columnOrder: string[] | null };
+export type BoardViewArgs = { projectId: string; teamView: boolean };
+type BoardViewResponse = { projectId: string; prefersTeamView: boolean };
 export type CardOrderArgs = { projectId: string; columnId: string; taskIds: string[] };
 
 /** The board itself, the project cards (counts) and the activity feed. */
@@ -128,6 +130,25 @@ export const columnsService = baseApi.injectEndpoints({
       },
     }),
 
+    /** Team view or Your view: switches at once, and is remembered for next time. */
+    setBoardView: builder.mutation<BoardViewResponse, BoardViewArgs>({
+      query: ({ projectId, teamView }) => ({
+        url: `/projects/${projectId}/board-view`,
+        method: "PUT",
+        body: { teamView },
+      }),
+      onQueryStarted: async ({ projectId, teamView }, { dispatch, queryFulfilled }) => {
+        const patch = patchBoard(dispatch, projectId, (project) => {
+          project.me.prefersTeamView = teamView;
+        });
+        try {
+          await queryFulfilled;
+        } catch {
+          patch.undo();
+        }
+      },
+    }),
+
     deleteColumn: builder.mutation<DeletedResponse, DeleteColumnArgs>({
       query: ({ projectId, columnId, ...body }) => ({ url: `/columns/${columnId}`, method: "DELETE", body }),
       invalidatesTags: (result, _error, { projectId }) => (result ? affected(projectId) : []),
@@ -142,5 +163,6 @@ export const {
   useSetColumnOrderMutation,
   useSetCardOrderMutation,
   useResetColumnOrderMutation,
+  useSetBoardViewMutation,
   useDeleteColumnMutation,
 } = columnsService;

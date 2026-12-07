@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button/button";
 import {
@@ -24,7 +25,8 @@ const inputClass =
 
 /**
  * Quick add for members (and managers who can't assign others): the task will be theirs, so it
- * needs a description of at least 20 characters, and the due date can be set now only. Esc closes.
+ * needs a description of at least 20 characters, and the due date can be set now only. It stays
+ * open after adding, focused on the title, for the next one; × or Esc closes.
  */
 export function MemberTaskForm({ projectId, columnId, columnName, onClose }: MemberTaskFormProps) {
   const ids = { description: useId(), due: useId(), dueHint: useId() };
@@ -40,22 +42,34 @@ export function MemberTaskForm({ projectId, columnId, columnName, onClose }: Mem
     resolver: zodResolver(memberTaskFormSchema),
     defaultValues: { title: "", description: "", dueDate: "" },
   });
+  // Focus goes back to the title once saving has finished (the Add button holds it until then).
+  const [addedCount, setAddedCount] = useState(0);
+  const focusedFor = useRef(0);
+  useEffect(() => {
+    if (isSubmitting || addedCount === focusedFor.current) return;
+    focusedFor.current = addedCount;
+    setFocus("title");
+  }, [addedCount, isSubmitting, setFocus]);
 
   const onSubmit = async ({ title, description, dueDate }: MemberTaskFormValues) => {
     try {
       await createTask({ projectId, columnId, title, description, ...(dueDate ? { dueDate } : {}) }).unwrap();
       reset();
-      setFocus("title");
+      setAddedCount((count) => count + 1);
     } catch (error) {
       applyApiError(error, ["title", "description", "dueDate"], setError);
     }
   };
 
+  const close = () => {
+    reset();
+    onClose();
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
-      reset();
-      onClose();
+      close();
     }
   };
 
@@ -112,8 +126,11 @@ export function MemberTaskForm({ projectId, columnId, columnName, onClose }: Mem
         </p>
       )}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-fg-muted">Assigned to you · Esc to close</span>
-        <Button text="Add task" type="submit" size="sm" isLoading={isSubmitting} />
+        <span className="text-xs text-fg-muted">Assigned to you</span>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="sm" startIcon={<X aria-hidden />} aria-label="Close" onClick={close} />
+          <Button text="Add task" type="submit" size="sm" isLoading={isSubmitting} />
+        </div>
       </div>
     </form>
   );

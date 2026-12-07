@@ -124,6 +124,9 @@ export const updateColumnSchema = z
 export const moveColumnSchema = z.object({ afterColumnId: idField.optional(), beforeColumnId: idField.optional() });
 
 /** PUT /api/projects/:projectId/column-order: my own left-to-right order, as column ids. */
+/** PUT /api/projects/:projectId/board-view: Team view (true) or Your view (false). */
+export const boardViewSchema = z.object({ teamView: z.boolean() });
+
 export const columnOrderSchema = z.object({
   columnIds: z
     .array(idField)

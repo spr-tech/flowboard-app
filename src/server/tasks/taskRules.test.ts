@@ -77,6 +77,40 @@ describe("createTask: members", () => {
   });
 });
 
+describe('createTask: "Members can add tasks" off', () => {
+  beforeEach(() => {
+    givenMembers(team({ createAndAssign: false }));
+    prismaMock.project.findUniqueOrThrow.mockResolvedValue({ memberTakeLimit: 3, membersCanAddTasks: false } as never);
+  });
+
+  it("refuses members (and managers without createAndAssign) with 403 and the reason", async () => {
+    for (const actor of ["sam", "kim"]) {
+      await expect(
+        createTask(actor, "p1", { title: "Fix", columnId: "todo", description: LONG })
+      ).rejects.toMatchObject({ status: 403, code: "TASK_FORBIDDEN", message: PermissionReason.membersCantAddTasks });
+    }
+    expect(prismaMock.task.create).not.toHaveBeenCalled();
+  });
+
+  it("still lets the owner and managers with createAndAssign add tasks", async () => {
+    givenMembers(team({ createAndAssign: true }));
+    await createTask("alex", "p1", { title: "Quick", columnId: "todo" }, NOW);
+    await createTask("kim", "p1", { title: "Quick", columnId: "todo" }, NOW);
+    expect(prismaMock.task.create).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('createTask: "New" for the team', () => {
+  it("the owner's and managers' tasks are New for members; a member's task is not", async () => {
+    givenMembers(team());
+    await createTask("alex", "p1", { title: "Quick", columnId: "todo" }, NOW);
+    await createTask("kim", "p1", { title: "Quick", columnId: "todo" }, NOW);
+    await createTask("sam", "p1", { title: "Fix", columnId: "todo", description: LONG }, NOW);
+    const flags = prismaMock.task.create.mock.calls.map(([args]) => args.data.newForMembers);
+    expect(flags).toEqual([true, true, false]);
+  });
+});
+
 describe("updateTask: member rules", () => {
   it("a member edits title, description and priority on a task they created", async () => {
     givenMembers(team());

@@ -45,7 +45,12 @@ type BoardColumnsProps = {
   meId: string | null;
   today: string;
   onOpenTask: (taskId: string) => void;
+  /** Team view (people with their own order): rearranging is off; moving my task still works. */
+  teamView?: boolean;
 };
+
+export const TEAM_VIEW_CARDS_HINT = "Switch to Your view to arrange cards.";
+export const TEAM_VIEW_COLUMNS_HINT = "Switch to Your view to arrange columns.";
 
 /**
  * The columns inside one DndContext, for two kinds of drag:
@@ -61,7 +66,7 @@ type BoardColumnsProps = {
  * Phones (under md): the columns stack, so columns sort up and down, and a folded column's header
  * takes card drops (the card goes to the bottom of that column).
  */
-export function BoardColumns({ project, filters, meId, today, onOpenTask }: BoardColumnsProps) {
+export function BoardColumns({ project, filters, meId, today, onOpenTask, teamView = false }: BoardColumnsProps) {
   const [moveTask] = useMoveTaskMutation();
   const [moveColumn] = useMoveColumnMutation();
   const [setColumnOrder] = useSetColumnOrderMutation();
@@ -74,6 +79,7 @@ export function BoardColumns({ project, filters, meId, today, onOpenTask }: Boar
   const teamCards = projectCan(project, meId, "task.reorderTeam").allowed;
   const mayMove = (task: BoardTask) => projectCan(project, meId, "task.move", { task });
   const needsDescription = taskCreateRules(myContext(project, meId)).assignToSelf;
+  const canAddTasks = projectCan(project, meId, "task.create").allowed;
   const columns = orderColumns(project.columns, project.me.columnOrder);
   // Layout is CSS (md: classes); this is only for dnd-kit's direction and inert folds.
   const isPhone = useIsPhone();
@@ -106,6 +112,10 @@ export function BoardColumns({ project, filters, meId, today, onOpenTask }: Boar
     const from = ids.indexOf(columnId);
     const to = ids.indexOf(overColumnId);
     if (from < 0 || to < 0 || from === to) return;
+    if (teamView && !teamColumns) {
+      toast({ type: "info", message: TEAM_VIEW_COLUMNS_HINT });
+      return;
+    }
     const next = moveId(ids, from, to);
     try {
       if (teamColumns) {
@@ -155,7 +165,8 @@ export function BoardColumns({ project, filters, meId, today, onOpenTask }: Boar
         return;
       }
     } else if (!teamCards) {
-      await reorderMine(taskId, over);
+      if (teamView) toast({ type: "info", message: TEAM_VIEW_CARDS_HINT });
+      else await reorderMine(taskId, over);
       return;
     }
     const { others, fromIndex, index } = resolveDrop(project, filters, taskId, over);
@@ -165,7 +176,9 @@ export function BoardColumns({ project, filters, meId, today, onOpenTask }: Boar
         projectId: project.id,
         taskId,
         columnId: over.columnId,
-        ...dropNeighbours(others, index),
+        // Team view shows the team order, not mine, so the drop spot means nothing in my order: the
+        // card goes to the bottom of my order for that column (and the top of the team's).
+        ...(teamView && !teamCards ? {} : dropNeighbours(others, index)),
         personal: !teamCards,
         meId: meId ?? undefined,
       }).unwrap();
@@ -224,9 +237,11 @@ export function BoardColumns({ project, filters, meId, today, onOpenTask }: Boar
               tasks={columnTasks(project.tasks, column.id, filters)}
               rights={columnRights(project, meId, column)}
               needsDescription={needsDescription}
+              canAddTasks={canAddTasks}
               cardFlags={(task) => ({
                 isLocked: !mayMove(task).allowed,
-                isNew: project.me.role === "OWNER" && task.newForOwner,
+                // The owner: a member's new task. Anyone else: the owner's or a manager's new task.
+                isNew: (project.me.role === "OWNER" && task.newForOwner) || !!task.newForMe,
               })}
               isLastColumn={project.columns.length === 1}
               today={today}

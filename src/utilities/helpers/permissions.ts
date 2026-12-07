@@ -74,7 +74,8 @@ export type PermissionContext = {
     /** Open tasks I took from the pool (not done). Needed for task.take. */
     takenOpenCount?: number;
   };
-  project?: { memberTakeLimit: number };
+  /** membersCanAddTasks: the owner's switch (task.create); missing means on. */
+  project?: { memberTakeLimit: number; membersCanAddTasks?: boolean };
   task?: {
     createdById: string;
     assigneeId: string | null;
@@ -103,6 +104,7 @@ export const PermissionReason = {
   editNotMine: "Only the person who created this task, the owner or a manager can change it.",
   dueDateLocked: "The due date is set when the task is created. Ask the owner or a manager to change it.",
   delete: "You can only delete tasks you created.",
+  membersCantAddTasks: "The owner has turned off adding tasks for members. You can still take tasks from the pool.",
   deleteNote: "You can only delete your own notes.",
   columns: "Only the owner or a manager can change the team columns.",
   deleteColumns: "Only the owner, or a manager allowed to, can delete columns.",
@@ -165,8 +167,12 @@ const remove: Rule = (ctx) => {
 };
 
 const rules: Record<PermissionAction, Rule> = {
-  // Everyone may create; what a member's task must look like is in taskCreateRules.
-  "task.create": () => yes,
+  // The owner and managers who may create and assign always; everyone else (the member rule, see
+  // taskCreateRules) unless the owner turned "Members can add tasks" off. What a member's task
+  // must look like is in taskCreateRules.
+  "task.create": power("createAndAssign", (ctx) =>
+    ctx.project?.membersCanAddTasks === false ? no(PermissionReason.membersCantAddTasks) : yes
+  ),
   "task.assignOthers": power("createAndAssign", deny(PermissionReason.assignOthers)),
   "task.bulkCreate": power("createAndAssign", deny(PermissionReason.bulkCreate)),
   "task.take": take,

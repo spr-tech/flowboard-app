@@ -68,7 +68,7 @@ describe("what deleting a user leaves behind (prisma/schema.prisma)", () => {
   );
 
   /** Removed with the user. */
-  const CASCADES = ["Account", "PasswordResetToken", "EmailVerificationToken", "ProjectMember"];
+  const CASCADES = ["Account", "PasswordResetToken", "EmailVerificationToken", "ProjectMember", "TaskSeen"];
   /** Make the delete fail, so startOver keeps the account. */
   const BLOCKERS = ["Invite", "Column", "Task", "Activity", "TaskNote"];
   /** Cleared on the other row (a task's assignee). */

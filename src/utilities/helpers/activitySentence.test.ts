@@ -80,6 +80,12 @@ describe("activitySentence", () => {
     expect(say("project.take_limit_changed", { from: 5, to: 8 })).toBe(
       "Ada Obi set how many open tasks members can take in Website relaunch to 8"
     );
+    expect(say("project.members_can_add_tasks_changed", { to: false })).toBe(
+      "Ada Obi stopped members adding tasks in Website relaunch"
+    );
+    expect(say("project.members_can_add_tasks_changed", { to: true })).toBe(
+      "Ada Obi let members add tasks in Website relaunch"
+    );
   });
 
   it("says You for my own events, and 'it' inside the task drawer", () => {

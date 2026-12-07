@@ -62,6 +62,8 @@ export type MyBoardMembership = MyMembership & {
   columnOrder: string[] | null;
   cardOrder: CardOrder | null;
   takenOpenCount: number;
+  /** The board view I used last (people with their own order): Team view, or Your view. */
+  prefersTeamView: boolean;
 };
 
 /** GET /api/projects/:projectId: the whole board. Also what project writes return. */
@@ -81,6 +83,8 @@ export type ProjectDetail = {
   members: BoardMember[];
   /** How many open tasks a member may take from the unassigned pool (1 to 20). */
   memberTakeLimit: number;
+  /** The owner's switch: when false, the member rule can't create tasks (they can still take). */
+  membersCanAddTasks: boolean;
   me: MyBoardMembership;
 };
 

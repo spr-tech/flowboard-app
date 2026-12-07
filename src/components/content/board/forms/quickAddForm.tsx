@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button/button";
@@ -26,8 +26,8 @@ type QuickAddFormProps = {
 
 /**
  * "+ Add task" at the bottom of a column. The owner's and managers' quick add is instant: Enter adds
- * and keeps the field open for the next one; Esc closes. Members get a small form for the
- * description (and an optional due date) first. A failed add keeps the text so it can be tried again.
+ * and keeps the field open, focused, for the next one; × or Esc closes. Members get a small form
+ * for the description (and an optional due date) first. A failed add keeps the text to try again.
  */
 export function QuickAddForm({ projectId, columnId, columnName, needsDescription = false }: QuickAddFormProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -40,6 +40,14 @@ export function QuickAddForm({ projectId, columnId, columnName, needsDescription
     setFocus,
     formState: { errors, isSubmitting },
   } = useForm<QuickAddValues>({ resolver: zodResolver(quickAddSchema), defaultValues: { title: "" } });
+  // The field is disabled while saving, so focus goes back once saving has finished.
+  const [addedCount, setAddedCount] = useState(0);
+  const focusedFor = useRef(0);
+  useEffect(() => {
+    if (isSubmitting || addedCount === focusedFor.current) return;
+    focusedFor.current = addedCount;
+    setFocus("title");
+  }, [addedCount, isSubmitting, setFocus]);
 
   if (!isOpen) {
     return (
@@ -68,7 +76,7 @@ export function QuickAddForm({ projectId, columnId, columnName, needsDescription
     try {
       await createTask({ projectId, columnId, title }).unwrap();
       reset();
-      setFocus("title");
+      setAddedCount((count) => count + 1);
     } catch (error) {
       applyApiError(error, ["title"], setError);
     }
@@ -100,8 +108,11 @@ export function QuickAddForm({ projectId, columnId, columnName, needsDescription
           </p>
         )}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-fg-muted">Enter to add · Esc to close</span>
-          <Button text="Add" loadingText="Adding…" type="submit" size="sm" isLoading={isSubmitting} />
+          <span className="text-xs text-fg-muted">Enter to add</span>
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="sm" startIcon={<X aria-hidden />} aria-label="Close" onClick={close} />
+            <Button text="Add" loadingText="Adding…" type="submit" size="sm" isLoading={isSubmitting} />
+          </div>
         </div>
       </FormFieldset>
     </form>

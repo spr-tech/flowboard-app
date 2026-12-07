@@ -97,6 +97,8 @@ export async function bulkCreateTasks(
         createdById: userId,
         takenFromPoolAt: null,
         seenByOwnerAt: now,
+        // Bulk adding is for the owner and managers: the rest of the team sees "New".
+        newForMembers: true,
         completedAt: column.isDone ? now : null,
       };
     });

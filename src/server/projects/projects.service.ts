@@ -142,6 +142,7 @@ async function loadDetail(db: Db, userId: string, projectId: string): Promise<Pr
       description: true,
       colour: true,
       memberTakeLimit: true,
+      membersCanAddTasks: true,
       createdAt: true,
       updatedAt: true,
       columns: {
@@ -162,6 +163,7 @@ async function loadDetail(db: Db, userId: string, projectId: string): Promise<Pr
           ...membershipSelect,
           columnOrder: true,
           cardOrder: true,
+          prefersTeamView: true,
           user: { select: { id: true, name: true, image: true } },
         },
       },
@@ -174,7 +176,8 @@ async function loadDetail(db: Db, userId: string, projectId: string): Promise<Pr
     db.task.findMany({
       where: { projectId },
       orderBy: [{ columnId: "asc" }, ...positionOrder()],
-      select: taskSelect,
+      // My TaskSeen row, if any: the member "New" badge (newForMe).
+      select: { ...taskSelect, seenBy: { where: { userId }, select: { userId: true } } },
     }),
     countTakenOpen(db, userId, projectId),
   ]);
@@ -194,15 +197,20 @@ async function loadDetail(db: Db, userId: string, projectId: string): Promise<Pr
     updatedAt: project.updatedAt.toISOString(),
     taskCount: columns.reduce((sum, column) => sum + column.taskCount, 0),
     columns,
-    tasks: tasks.map(toBoardTask),
+    tasks: tasks.map(({ seenBy, ...task }) => ({
+      ...toBoardTask(task),
+      newForMe: membership.role !== "OWNER" && task.newForMembers && task.createdById !== userId && seenBy.length === 0,
+    })),
     members: members.map((member) => ({ ...member.user, role: member.role, permissions: permissionsOf(member) })),
     memberTakeLimit: project.memberTakeLimit,
+    membersCanAddTasks: project.membersCanAddTasks,
     me: {
       ...toMyMembership(membership),
       // Whoever changes the team order has no personal one (owner; managers with the switch).
       columnOrder: usesTeamColumnOrder(myContext) ? null : toColumnOrder(membership.columnOrder),
       cardOrder: usesTeamCardOrder(myContext) ? null : toCardOrder(membership.cardOrder),
       takenOpenCount,
+      prefersTeamView: membership.prefersTeamView,
     },
   };
 }
@@ -245,6 +253,7 @@ export type ProjectChanges = {
   colour?: ProjectColour;
   description?: string | null;
   memberTakeLimit?: number;
+  membersCanAddTasks?: boolean;
 };
 
 /**
@@ -268,6 +277,7 @@ export async function updateProject(
         colour: true,
         description: true,
         memberTakeLimit: true,
+        membersCanAddTasks: true,
       },
     });
 
@@ -285,10 +295,29 @@ export async function updateProject(
         ? changes.memberTakeLimit
         : undefined;
 
-    if (Object.keys(to).length > 0 || takeLimit !== undefined) {
+    const membersCanAddTasks =
+      changes.membersCanAddTasks !== undefined && changes.membersCanAddTasks !== before.membersCanAddTasks
+        ? changes.membersCanAddTasks
+        : undefined;
+
+    if (Object.keys(to).length > 0 || takeLimit !== undefined || membersCanAddTasks !== undefined) {
       await tx.project.update({
         where: { id: projectId },
-        data: { ...to, ...(takeLimit !== undefined ? { memberTakeLimit: takeLimit } : {}) },
+        data: {
+          ...to,
+          ...(takeLimit !== undefined ? { memberTakeLimit: takeLimit } : {}),
+          ...(membersCanAddTasks !== undefined ? { membersCanAddTasks } : {}),
+        },
+      });
+    }
+    if (membersCanAddTasks !== undefined) {
+      await tx.activity.create({
+        data: {
+          projectId,
+          actorId: userId,
+          action: ActivityAction.ProjectMembersCanAddTasksChanged,
+          meta: { to: membersCanAddTasks },
+        },
       });
     }
     if (takeLimit !== undefined) {

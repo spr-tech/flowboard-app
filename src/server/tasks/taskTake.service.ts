@@ -3,7 +3,6 @@
 import type { BoardTask } from "@/models/responses/boardResponses";
 import { ApiError } from "@/server/lib/errors";
 import { transaction } from "@/server/lib/transaction";
-import { ownerOnly } from "@/server/projects/projectAccess";
 import { ActivityAction } from "@/utilities/enums/activityActions";
 import { can, PermissionReason } from "@/utilities/helpers/permissions";
 import { countTakenOpen, requireTaskAccess, taskContext, taskSelect, toBoardTask } from "./taskShape";
@@ -55,13 +54,22 @@ export async function takeTask(userId: string, taskId: string, now = new Date())
 }
 
 /**
- * The owner opened the task: it is no longer "New". Owner only; no Activity row (like recording a
- * visit, it changes nothing anyone else sees). Already seen: unchanged.
+ * I opened the task: it is no longer "New" for me. The owner clears the member-created badge
+ * (seenByOwnerAt); anyone else gets a TaskSeen row, which clears the owner-or-manager badge for
+ * them only. No Activity row (like recording a visit, it changes nothing anyone else sees).
+ * Already seen: unchanged.
  */
 export async function markTaskSeen(userId: string, taskId: string, now = new Date()): Promise<BoardTask> {
   return transaction(async (tx) => {
     const { task, membership } = await requireTaskAccess(tx, userId, taskId);
-    if (membership.role !== "OWNER") throw ownerOnly();
+    if (membership.role !== "OWNER") {
+      await tx.taskSeen.upsert({
+        where: { taskId_userId: { taskId, userId } },
+        create: { taskId, userId, seenAt: now },
+        update: {},
+      });
+      return { ...toBoardTask(task), newForMe: false };
+    }
     if (task.seenByOwnerAt) return toBoardTask(task);
     return toBoardTask(
       await tx.task.update({ where: { id: taskId }, data: { seenByOwnerAt: now }, select: taskSelect })
