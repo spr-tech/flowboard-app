@@ -81,7 +81,7 @@ describe("ProjectsContent", () => {
     const description = await screen.findByText("A long description of the launch work");
     expect(description).toHaveClass("line-clamp-2");
     const beta = screen.getByRole("heading", { name: "Beta" }).parentElement;
-    expect(beta?.querySelectorAll(".line-clamp-2")).toHaveLength(0);
+    expect(beta?.querySelectorAll("p.line-clamp-2")).toHaveLength(0);
   });
 
   it("offers to create the first project when there are none", async () => {

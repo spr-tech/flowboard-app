@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
@@ -10,13 +10,14 @@ import { useMe } from "@/services/accountService";
 import { useDashboardDay, useDashboardSummary } from "@/services/dashboardService";
 import { useAppDispatch } from "@/stores/hooks";
 import { dialogClosed, dialogOpened } from "@/stores/uiSlice";
+import { cn } from "@/utilities/helpers/cn";
 import type { DashboardFilter } from "@/utilities/helpers/dashboardFilter";
-import { useDelayedFlag } from "@/utilities/hooks/useDelayedFlag";
 import { Greeting } from "./greeting";
 import { MyTasksSection } from "./myTasksSection";
 import { ProjectProgress, TeamActivity } from "./projectsAndActivity";
 import { StatCards } from "./statCards";
-import { CompletedChart, NextSevenDays, OpenWorkByPriority } from "./statsSections";
+import { CompletedChart } from "./completedChart";
+import { NextSevenDays, OpenWorkByPriority } from "./statsSections";
 
 /**
  * /dashboard (docs/designs/app-screens.md, "Dashboard"). The summary decides the page: no
@@ -29,36 +30,34 @@ export default function DashboardContent({ filter }: { filter: DashboardFilter }
   const day = useDashboardDay();
   const { data: summary, isLoading, isError, refetch } = useDashboardSummary(day);
   const { data: me } = useMe();
-  const showSkeleton = useDelayedFlag(isLoading);
   const setFilter = (next: DashboardFilter) =>
     router.replace(next === "all" ? "/dashboard" : `/dashboard?filter=${next}`, { scroll: false });
 
   // A dialog left open (say, by the browser's back button) mustn't reopen on the next visit.
   useEffect(() => () => void dispatch(dialogClosed()), [dispatch]);
 
+  // Shown at once (no delay): the page is never blank while it loads (fix-dashboard-and-projects).
   if (isLoading) {
     return (
       <SkeletonScreen label="Loading your dashboard" className="flex flex-col gap-6">
-        {showSkeleton && (
-          <>
-            <Skeleton className="h-12 w-72" />
-            <Skeleton className="h-4 w-80" />
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {[0, 1, 2, 3].map((card) => (
-                <Skeleton key={card} className="h-32 rounded-card-lg" />
-              ))}
-            </div>
-            {/* The sections' places, so nothing jumps when they arrive. */}
-            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-              <Skeleton className="h-96 rounded-card-lg" />
-              <div className="flex flex-col gap-5">
-                <Skeleton className="h-40 rounded-card-lg" />
-                <Skeleton className="h-36 rounded-card-lg" />
-                <Skeleton className="h-32 rounded-card-lg" />
-              </div>
-            </div>
-          </>
-        )}
+        <Skeleton className="h-12 w-72 max-w-full" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((card) => (
+            <Skeleton key={card} className="h-32 rounded-card-lg" />
+          ))}
+        </div>
+        {/* The sections' places, in the same rows, so nothing jumps when they arrive. */}
+        <DashboardRows
+          cards={[
+            <Skeleton key="tasks" className="h-96 rounded-card-lg" />,
+            <Skeleton key="projects" className="h-96 rounded-card-lg" />,
+            <Skeleton key="week" className="h-44 rounded-card-lg" />,
+            <Skeleton key="priority" className="h-44 rounded-card-lg" />,
+            <Skeleton key="done" className="h-72 rounded-card-lg" />,
+            <Skeleton key="activity" className="h-72 rounded-card-lg" />,
+          ]}
+        />
       </SkeletonScreen>
     );
   }
@@ -91,18 +90,40 @@ export default function DashboardContent({ filter }: { filter: DashboardFilter }
     <div className="flex flex-col gap-6">
       <Greeting summary={summary} hour={new Date().getHours()} />
       <StatCards summary={summary} filter={filter} onFilter={setFilter} />
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <MyTasksSection day={day} filter={filter} onClearFilter={() => setFilter("all")} />
-        <div className="flex flex-col gap-5">
-          <ProjectProgress day={day} />
-          <NextSevenDays day={day} />
-          <OpenWorkByPriority day={day} />
+      <DashboardRows
+        cards={[
+          <MyTasksSection key="tasks" day={day} filter={filter} onClearFilter={() => setFilter("all")} />,
+          <ProjectProgress key="projects" day={day} />,
+          <NextSevenDays key="week" day={day} />,
+          <OpenWorkByPriority key="priority" day={day} />,
+          <CompletedChart key="done" day={day} />,
+          <TeamActivity key="activity" meId={me?.id ?? null} />,
+        ]}
+      />
+    </div>
+  );
+}
+
+/**
+ * Where each card sits on a phone (one column), by its place in DashboardRows: My tasks, Next 7
+ * days, Open work by priority, Projects, Completed, Team activity.
+ */
+const PHONE_ORDER = ["order-1", "order-4", "order-2", "order-3", "order-5", "order-6"] as const;
+
+/**
+ * Three rows from lg up, each a wide card and a narrow one: My tasks | Projects, Next 7 days | Open
+ * work by priority, Completed | Team activity. The grid stretches both cells of a row and each
+ * card fills its cell, so a row's two cards are the same height. Below lg it's one column in
+ * PHONE_ORDER.
+ */
+function DashboardRows({ cards }: { cards: ReactNode[] }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      {cards.map((card, index) => (
+        <div key={index} className={cn("min-w-0 lg:order-none", PHONE_ORDER[index])}>
+          {card}
         </div>
-      </div>
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <CompletedChart day={day} />
-        <TeamActivity meId={me?.id ?? null} />
-      </div>
+      ))}
     </div>
   );
 }

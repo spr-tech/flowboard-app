@@ -77,8 +77,18 @@ export function StatCards({ summary, filter, onFilter }: StatCardsProps) {
                 </span>
               )}
             </span>
-            <span className={cn("font-heading text-4xl font-extrabold tracking-tight", card.valueClass)}>
-              {card.value}
+            <span className="flex items-baseline gap-1.5">
+              <span className={cn("font-heading text-4xl font-extrabold tracking-tight", card.valueClass)}>
+                {card.value}
+              </span>
+              <span
+                className={cn(
+                  "text-sm font-semibold",
+                  card.key === "done" ? "text-fg-on-highlight-secondary" : "text-fg-secondary"
+                )}
+              >
+                {card.value === 1 ? "task" : "tasks"}
+              </span>
             </span>
             <span
               className={cn("text-[13px]", card.key === "done" ? "text-fg-on-highlight-secondary" : "text-fg-muted")}

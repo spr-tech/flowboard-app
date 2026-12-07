@@ -72,3 +72,12 @@ export function mostRecentlyOpened<T extends Orderable>(projects: readonly T[]):
 export function countPinned(projects: readonly Orderable[]): number {
   return projects.filter((project) => project.me.pinnedAt !== null).length;
 }
+
+/**
+ * Dashboard Projects: projects with an overdue task ("at risk") first, most overdue first; the
+ * rest keep the order they came in. Ties keep their order too (Array.sort is stable).
+ */
+export function atRiskFirst<T extends { overdueCount: number }>(projects: readonly T[]): T[] {
+  const atRisk = projects.filter((project) => project.overdueCount > 0).sort((a, b) => b.overdueCount - a.overdueCount);
+  return [...atRisk, ...projects.filter((project) => project.overdueCount === 0)];
+}
