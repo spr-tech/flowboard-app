@@ -63,6 +63,7 @@ export function permissionContext(
 
 const OWNER_ONLY_ACTIONS: readonly PermissionAction[] = [
   "column.setDone",
+  "column.deleteDone",
   "member.changeRole",
   "manager.editPermissions",
   "project.editSettings",

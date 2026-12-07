@@ -19,6 +19,7 @@ export const ActivityAction = {
   TaskCompleted: "task.completed",
   TaskUpdated: "task.updated",
   TaskDeleted: "task.deleted",
+  TaskRestored: "task.restored",
   TaskTaken: "task.taken",
   TaskNoteAdded: "task.note_added",
   TaskNoteDeleted: "task.note_deleted",

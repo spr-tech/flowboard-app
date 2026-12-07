@@ -25,3 +25,8 @@ export function useMediaQuery(query: string) {
 
 /** Under md. False on the server, so the first render matches the desktop layout. */
 export const useIsPhone = () => useMediaQuery(PHONE_QUERY);
+
+export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+/** The visitor asked for reduced motion. False on the server. */
+export const useReducedMotion = () => useMediaQuery(REDUCED_MOTION_QUERY);

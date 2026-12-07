@@ -63,7 +63,7 @@ export function AssigneeField(props: AssigneeFieldProps) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className={labelClass}>Assignee</span>
-      <span className="text-[15px] wrap-break-word text-fg-primary">{name ?? "Unassigned"}</span>
+      <span className="min-w-0 text-[15px] wrap-anywhere text-fg-primary">{name ?? "Unassigned"}</span>
       {showTake && (
         <div className="mt-1.5 flex flex-col gap-1.5">
           <Button

@@ -118,18 +118,24 @@ describe("bulkCreateTasks: checks before saving (all or nothing)", () => {
 });
 
 describe("bulkCreateTasks: what is saved", () => {
-  it("hands out positions below each column's bottom, in the order pasted, reading each bottom once", async () => {
+  it("puts the batch on top of each column, in the order pasted, reading each top once", async () => {
     given(owner, { todo: 3000, doing: null });
     await bulkCreateTasks("u1", "p1", [t("A"), t("B", "doing"), t("C"), t("D", "doing"), t("E")], NOW);
 
+    // To do: A, C, E above the old first card (3000); In progress (empty): B, then D.
     expect(createdData().map((row) => [row.title, row.columnId, row.position])).toEqual([
-      ["A", "todo", 4000],
-      ["B", "doing", 1000],
-      ["C", "todo", 5000],
-      ["D", "doing", 2000],
-      ["E", "todo", 6000],
+      ["A", "todo", 0],
+      ["B", "doing", 0],
+      ["C", "todo", 1000],
+      ["D", "doing", 1000],
+      ["E", "todo", 2000],
     ]);
     expect(prismaMock.task.findFirst).toHaveBeenCalledTimes(2);
+    expect(prismaMock.task.findFirst.mock.calls[0][0]?.orderBy).toEqual([
+      { position: "asc" },
+      { createdAt: "asc" },
+      { id: "asc" },
+    ]);
     expect(prismaMock.task.createManyAndReturn).toHaveBeenCalledOnce();
   });
 
@@ -160,7 +166,8 @@ describe("bulkCreateTasks: what is saved", () => {
       priority: "HIGH",
       dueDate: new Date("2026-04-03T00:00:00.000Z"),
       assigneeId: "u2",
-      position: 1000,
+      // An empty column: B gets 1000, and A, sent first, goes above it.
+      position: 0,
       createdById: "u1",
       takenFromPoolAt: null,
       seenByOwnerAt: NOW,

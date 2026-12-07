@@ -58,6 +58,7 @@ export type PermissionAction =
   | "column.reorderTeam"
   | "column.delete"
   | "column.setDone"
+  | "column.deleteDone"
   | "member.invite"
   | "member.remove"
   | "member.changeRole"
@@ -93,6 +94,7 @@ const no = (reason: string): PermissionResult => ({ allowed: false, reason });
 export const PermissionReason = {
   ownerOnly: "Only the project owner can do that.",
   setDone: "Only the project owner can choose the done column.",
+  deleteDone: "Only the owner can delete the done column.",
   move: "You can only move tasks assigned to you.",
   assignOthers: "Only the owner or a manager can assign tasks to other people.",
   bulkCreate: "Only the owner, or a manager allowed to create and assign tasks, can add tasks in bulk.",
@@ -184,6 +186,7 @@ const rules: Record<PermissionAction, Rule> = {
   "column.reorderTeam": power("manageColumns", deny(PermissionReason.columns)),
   "column.delete": power("deleteColumns", deny(PermissionReason.deleteColumns)),
   "column.setDone": ownerOnly(PermissionReason.setDone),
+  "column.deleteDone": ownerOnly(PermissionReason.deleteDone),
   "member.invite": power("inviteMembers", deny(PermissionReason.invite)),
   "member.remove": remove,
   "member.changeRole": ownerOnly(),

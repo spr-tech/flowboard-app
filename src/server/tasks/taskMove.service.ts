@@ -15,7 +15,7 @@ import { ActivityAction } from "@/utilities/enums/activityActions";
 import { toCardOrder, orderCards, withCardPlaced } from "@/utilities/helpers/cardOrder";
 import { usesTeamCardOrder } from "@/utilities/helpers/permissions";
 import { aboveIndexFor, placeAt } from "@/utilities/helpers/position";
-import { requireTaskAccess, taskContext, taskSelect, toBoardTask } from "./taskShape";
+import { notDeleted, requireTaskAccess, taskContext, taskSelect, toBoardTask } from "./taskShape";
 import { requireColumn } from "./tasks.service";
 
 export type MoveInput = { columnId: string; afterTaskId?: string; beforeTaskId?: string };
@@ -52,7 +52,7 @@ export async function moveTask(userId: string, taskId: string, input: MoveInput,
 
     // The target column's other cards, in the team order.
     const others = await tx.task.findMany({
-      where: { columnId: target.id, id: { not: taskId } },
+      where: { columnId: target.id, id: { not: taskId }, ...notDeleted },
       orderBy: positionOrder(),
       select: { id: true, position: true },
     });

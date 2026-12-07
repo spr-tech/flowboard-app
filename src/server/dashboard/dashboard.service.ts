@@ -18,6 +18,7 @@ import { addDays, completedSince, dayRange, daysBetween, dueDay, dueGroup, local
 import type { Prisma } from "@/lib/generated/prisma";
 import type { ProjectRole } from "@/models/responses/projectResponses";
 import { permissionsOf } from "@/server/projects/projectAccess";
+import { notDeleted } from "@/server/tasks/taskShape";
 
 const GROUP_ORDER: DueGroupKey[] = ["overdue", "today", "week", "later", "none"];
 const PRIORITY_RANK = { HIGH: 0, MEDIUM: 1, LOW: 2 } as const;
@@ -28,11 +29,11 @@ export async function getSummary(userId: string, { today, tz }: DashboardQuery):
     prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true } }),
     prisma.projectMember.count({ where: { userId } }),
     prisma.task.findMany({
-      where: { assigneeId: userId, completedAt: null },
+      where: { assigneeId: userId, completedAt: null, ...notDeleted },
       select: { dueDate: true, projectId: true },
     }),
     prisma.task.findMany({
-      where: { assigneeId: userId, completedAt: { gte: completedSince(today, 7) } },
+      where: { assigneeId: userId, completedAt: { gte: completedSince(today, 7) }, ...notDeleted },
       select: { completedAt: true },
     }),
   ]);
@@ -89,6 +90,7 @@ export async function getMyTasks(userId: string, { today, tz }: DashboardQuery):
   const tasks = await prisma.task.findMany({
     where: {
       assigneeId: userId,
+      ...notDeleted,
       OR: [{ completedAt: null }, { completedAt: { gte: completedSince(today, 7) } }],
     },
     select: {
@@ -155,11 +157,11 @@ export async function getMyTasks(userId: string, { today, tz }: DashboardQuery):
 export async function getStats(userId: string, { today, tz }: DashboardQuery): Promise<DashboardStats> {
   const [completed, open] = await Promise.all([
     prisma.task.findMany({
-      where: { assigneeId: userId, completedAt: { gte: completedSince(today, 14) } },
+      where: { assigneeId: userId, completedAt: { gte: completedSince(today, 14) }, ...notDeleted },
       select: { completedAt: true },
     }),
     prisma.task.findMany({
-      where: { assigneeId: userId, completedAt: null },
+      where: { assigneeId: userId, completedAt: null, ...notDeleted },
       select: { priority: true, dueDate: true },
     }),
   ]);

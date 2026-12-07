@@ -6,18 +6,11 @@ import { ProjectLoadProblem } from "@/components/content/projects/projectLoadPro
 import { useMe } from "@/services/accountService";
 import { useProject } from "@/services/projectsService";
 import { useAppDispatch, useAppSelector } from "@/stores/hooks";
-import {
-  boardFiltersReset,
-  dialogClosed,
-  selectBoardPriorityFilter,
-  selectOnlyMyTasks,
-  selectPendingDeleteTaskIds,
-} from "@/stores/uiSlice";
+import { boardFiltersReset, dialogClosed, selectBoardPriorityFilter, selectOnlyMyTasks } from "@/stores/uiSlice";
 import type { BoardFilters as Filters } from "@/utilities/helpers/boardView";
 import { localToday } from "@/utilities/helpers/localToday";
 import { projectCan } from "@/utilities/helpers/projectPermissions";
 import { useDelayedFlag } from "@/utilities/hooks/useDelayedFlag";
-import { flushPendingDeletes } from "@/utilities/hooks/useDeleteTask";
 import { useTaskParam } from "@/utilities/hooks/useTaskParam";
 import { BoardColumns } from "./boardColumns";
 import { BoardFilters } from "./boardFilters";
@@ -39,17 +32,14 @@ export default function BoardContent({ projectId }: { projectId: string }) {
     priority: useAppSelector(selectBoardPriorityFilter),
     onlyMine: useAppSelector(selectOnlyMyTasks),
     meId: me?.id ?? null,
-    hiddenIds: useAppSelector(selectPendingDeleteTaskIds),
     cardOrder: project?.me.cardOrder ?? null,
   };
 
-  // Leaving the board: filters reset, an open dialog closes, and deletes still in their Undo
-  // window are sent now rather than lost.
+  // Leaving the board: filters reset and an open dialog closes.
   useEffect(
     () => () => {
       dispatch(boardFiltersReset());
       dispatch(dialogClosed());
-      flushPendingDeletes();
     },
     [dispatch]
   );

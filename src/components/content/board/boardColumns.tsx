@@ -124,7 +124,6 @@ export function BoardColumns({ project, filters, meId, today, onOpenTask }: Boar
   const reorderMine = async (taskId: string, over: { id: string; columnId: string; kind: CardDropKind }) => {
     const before = columnTasks(project.tasks, over.columnId, {
       ...filters,
-      hiddenIds: [],
       onlyMine: false,
       priority: "all",
     });

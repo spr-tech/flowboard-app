@@ -1,7 +1,8 @@
 // "Add tasks in bulk" (docs/plan/04-api.md, "Tasks"): the owner, and managers who may create and
 // assign, add up to 50 tasks at once, all or nothing. Checks run first on the plain client; the
-// transaction then only reads each column's bottom once and writes the tasks and one Activity row.
-// Nobody's personal card order is touched: tasks missing from a saved order show after it.
+// transaction then only reads each column's top once and writes the tasks and one Activity row.
+// Nobody's personal card order is touched: a task missing from a saved order shows at its team
+// position, which for new tasks is the top (see orderCards).
 import type { BoardTask, BulkCreateTasksResponse } from "@/models/responses/boardResponses";
 import type { BulkTaskInput } from "@/models/validations/boardValidation";
 import { ApiError } from "@/server/lib/errors";
@@ -11,7 +12,7 @@ import { transaction } from "@/server/lib/transaction";
 import { assertCan, permissionContext, requireMember, type Db } from "@/server/projects/projectAccess";
 import { ActivityAction } from "@/utilities/enums/activityActions";
 import { positionBetween } from "@/utilities/helpers/position";
-import { dayToDate, taskSelect, toBoardTask } from "./taskShape";
+import { dayToDate, notDeleted, taskSelect, toBoardTask } from "./taskShape";
 
 type BulkColumn = { id: string; name: string; isDone: boolean };
 
@@ -53,7 +54,8 @@ async function requireAssignees(db: Db, projectId: string, tasks: BulkTaskInput[
 }
 
 /**
- * Creates every task or none. Each goes to the bottom of its column, in the order sent. Like a
+ * Creates every task or none. They go on top of their column, in the order sent: the first task
+ * sent for a column ends up first in it. Like a
  * single create by the owner or a manager: already seen by the owner, not taken from the pool,
  * completed now when added straight into the done column.
  */
@@ -70,21 +72,27 @@ export async function bulkCreateTasks(
   await requireAssignees(prisma, projectId, tasks);
 
   return transaction(async (tx) => {
-    // Read each chosen column's bottom once, then hand out positions in the order sent.
-    const nextBelow = new Map<string, number | null>();
+    // Read each chosen column's top once.
+    const nextAbove = new Map<string, number | null>();
     for (const columnId of distinct(tasks.map((task) => task.columnId))) {
-      const last = await tx.task.findFirst({
-        where: { columnId },
-        orderBy: positionOrder("desc"),
+      const first = await tx.task.findFirst({
+        where: { columnId, ...notDeleted },
+        orderBy: positionOrder("asc"),
         select: { position: true },
       });
-      nextBelow.set(columnId, last?.position ?? null);
+      nextAbove.set(columnId, first?.position ?? null);
+    }
+    // Hand out positions from the last task sent to the first, each above the one before, so the
+    // batch sits on top in the order sent.
+    const positions: number[] = [];
+    for (let index = tasks.length - 1; index >= 0; index--) {
+      const columnId = tasks[index].columnId;
+      positions[index] = positionBetween(null, nextAbove.get(columnId) ?? null);
+      nextAbove.set(columnId, positions[index]);
     }
 
-    const data = tasks.map((task) => {
+    const data = tasks.map((task, index) => {
       const column = columns.get(task.columnId) as BulkColumn;
-      const position = positionBetween(nextBelow.get(column.id) ?? null, null);
-      nextBelow.set(column.id, position);
       return {
         projectId,
         columnId: column.id,
@@ -93,7 +101,7 @@ export async function bulkCreateTasks(
         priority: task.priority ?? "MEDIUM",
         dueDate: task.dueDate ? dayToDate(task.dueDate) : null,
         assigneeId: task.assigneeId ?? null,
-        position,
+        position: positions[index],
         createdById: userId,
         takenFromPoolAt: null,
         seenByOwnerAt: now,

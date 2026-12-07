@@ -162,6 +162,24 @@ describe("getStats", () => {
   });
 });
 
+describe("deleted tasks", () => {
+  it("never reach the summary, My tasks or the stats (every task query skips deletedAt)", async () => {
+    prismaMock.user.findUniqueOrThrow.mockResolvedValue({ name: "Alex Morgan" } as never);
+    prismaMock.projectMember.count.mockResolvedValue(0);
+    prismaMock.task.findMany.mockResolvedValue([]);
+    prismaMock.column.findMany.mockResolvedValue([]);
+
+    await getSummary("me", lagos);
+    await getMyTasks("me", lagos);
+    await getStats("me", lagos);
+
+    expect(prismaMock.task.findMany).toHaveBeenCalledTimes(5);
+    for (const [args] of prismaMock.task.findMany.mock.calls) {
+      expect(args?.where).toMatchObject({ deletedAt: null });
+    }
+  });
+});
+
 describe("getDashboardProjects", () => {
   const summary = (id: string, me: object) => ({
     id,

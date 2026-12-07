@@ -75,4 +75,32 @@ describe("DeleteColumnDialog", () => {
     expect(screen.queryByRole("radio", { name: /Delete the column and its/ })).not.toBeInTheDocument();
     expect(screen.getByText("To delete the tasks too, use the column's menu on the board.")).toBeInTheDocument();
   });
+  it("the done column: Delete stays disabled until the next done column is chosen, and sends the choice", async () => {
+    const { sentBody } = open("done");
+
+    const confirm = screen.getByRole("button", { name: "Delete column" });
+    expect(confirm).toBeDisabled();
+    // No "nothing else is affected" for the done column.
+    expect(screen.queryByText("This column is empty, so nothing else is affected.")).not.toBeInTheDocument();
+
+    const choice = screen.getByRole("combobox", { name: "Which column should become the done column?" });
+    expect(screen.getByRole("option", { name: "No done column" })).toBeInTheDocument();
+    await userEvent.selectOptions(choice, "doing");
+    expect(confirm).toBeEnabled();
+    await userEvent.click(confirm);
+
+    await vi.waitFor(async () => expect(await sentBody()).toEqual({ moveTasksTo: "todo", newDoneColumnId: "doing" }));
+  });
+
+  it("the done column: No done column sends null", async () => {
+    const { sentBody } = open("done");
+
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Which column should become the done column?" }),
+      "No done column"
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Delete column" }));
+
+    await vi.waitFor(async () => expect(await sentBody()).toEqual({ moveTasksTo: "todo", newDoneColumnId: null }));
+  });
 });

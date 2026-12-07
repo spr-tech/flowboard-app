@@ -24,11 +24,14 @@ export const projectDescriptionField = z
   .transform((value) => (value === "" ? null : value))
   .nullable();
 
+/** One message for every wrong value (2.5, 0, 21, empty): it says what is allowed. */
+const TAKE_LIMIT_MESSAGE = `Enter a whole number from ${TAKE_LIMIT_MIN} to ${TAKE_LIMIT_MAX}`;
+
 export const memberTakeLimitField = z
-  .number("Enter a number")
-  .int("Enter a whole number")
-  .min(TAKE_LIMIT_MIN, `At least ${TAKE_LIMIT_MIN}`)
-  .max(TAKE_LIMIT_MAX, `At most ${TAKE_LIMIT_MAX}`);
+  .number(TAKE_LIMIT_MESSAGE)
+  .int(TAKE_LIMIT_MESSAGE)
+  .min(TAKE_LIMIT_MIN, TAKE_LIMIT_MESSAGE)
+  .max(TAKE_LIMIT_MAX, TAKE_LIMIT_MESSAGE);
 
 /** New project dialog and POST /api/projects. */
 export const createProjectSchema = z.object({

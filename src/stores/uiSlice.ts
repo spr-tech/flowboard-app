@@ -29,11 +29,10 @@ export type UiState = {
   boardPriorityFilter: BoardPriorityFilter;
   onlyMyTasks: boolean;
   /**
-   * Tasks deleted but still inside their Undo window. The board and drawer hide them, so a
-   * refetch during the window (focus, mount) can't bring them back. Removed when the delete
-   * request finishes or fails, or Undo is clicked.
+   * Tasks I just created, highlighted briefly on the board (each card clears itself after 3s).
+   * Never stored or sent: a reload shows nothing. scrollToId: the card to bring into view.
    */
-  pendingDeleteTaskIds: string[];
+  justCreated: { taskIds: string[]; scrollToId: string | null };
 };
 
 const initialState: UiState = {
@@ -42,7 +41,7 @@ const initialState: UiState = {
   openDialog: null,
   boardPriorityFilter: "all",
   onlyMyTasks: false,
-  pendingDeleteTaskIds: [],
+  justCreated: { taskIds: [], scrollToId: null },
 };
 
 export const uiSlice = createSlice({
@@ -77,12 +76,24 @@ export const uiSlice = createSlice({
     boardFiltersReset(state) {
       state.boardPriorityFilter = "all";
       state.onlyMyTasks = false;
+      // Leaving the board ends the highlight too, so coming back never replays it.
+      state.justCreated = initialState.justCreated;
     },
-    taskDeletePending(state, action: PayloadAction<string>) {
-      if (!state.pendingDeleteTaskIds.includes(action.payload)) state.pendingDeleteTaskIds.push(action.payload);
+    /**
+     * I just created these tasks (in order): highlight them all, and scroll to the first unless
+     * `scroll` is false (quick add, whose input stays open at the bottom of the column).
+     */
+    tasksJustCreated(state, action: PayloadAction<{ taskIds: string[]; scroll?: boolean }>) {
+      const { taskIds, scroll = true } = action.payload;
+      state.justCreated = { taskIds, scrollToId: scroll ? (taskIds[0] ?? null) : null };
     },
-    taskDeleteSettled(state, action: PayloadAction<string>) {
-      state.pendingDeleteTaskIds = state.pendingDeleteTaskIds.filter((id) => id !== action.payload);
+    justCreatedScrolled(state) {
+      state.justCreated.scrollToId = null;
+    },
+    /** A card's highlight is over. */
+    justCreatedCleared(state, action: PayloadAction<string>) {
+      state.justCreated.taskIds = state.justCreated.taskIds.filter((id) => id !== action.payload);
+      if (state.justCreated.scrollToId === action.payload) state.justCreated.scrollToId = null;
     },
   },
   selectors: {
@@ -91,7 +102,8 @@ export const uiSlice = createSlice({
     selectOpenDialog: (state) => state.openDialog,
     selectBoardPriorityFilter: (state) => state.boardPriorityFilter,
     selectOnlyMyTasks: (state) => state.onlyMyTasks,
-    selectPendingDeleteTaskIds: (state) => state.pendingDeleteTaskIds,
+    selectIsJustCreated: (state, taskId: string) => state.justCreated.taskIds.includes(taskId),
+    selectShouldScrollTo: (state, taskId: string) => state.justCreated.scrollToId === taskId,
   },
 });
 
@@ -105,8 +117,9 @@ export const {
   boardPriorityFilterChanged,
   onlyMyTasksToggled,
   boardFiltersReset,
-  taskDeletePending,
-  taskDeleteSettled,
+  tasksJustCreated,
+  justCreatedScrolled,
+  justCreatedCleared,
 } = uiSlice.actions;
 export const {
   selectIsMobileMenuOpen,
@@ -114,5 +127,6 @@ export const {
   selectOpenDialog,
   selectBoardPriorityFilter,
   selectOnlyMyTasks,
-  selectPendingDeleteTaskIds,
+  selectIsJustCreated,
+  selectShouldScrollTo,
 } = uiSlice.selectors;

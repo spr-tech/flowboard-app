@@ -49,8 +49,17 @@ export function projectCan(
   return can(action, myContext(project, meId, extra));
 }
 
-/** What I may do to one team column. */
-export type ColumnRights = { rename: boolean; reorderTeam: boolean; setDone: boolean; delete: boolean };
+/**
+ * What I may do to one team column. deleteBlocked: I may delete columns, but not this one (the
+ * done column is the owner's): Delete shows disabled with this reason.
+ */
+export type ColumnRights = {
+  rename: boolean;
+  reorderTeam: boolean;
+  setDone: boolean;
+  delete: boolean;
+  deleteBlocked?: string | null;
+};
 
 export function columnRights(
   project: ProjectForPermissions,
@@ -58,12 +67,13 @@ export function columnRights(
   column: { isDone: boolean }
 ): ColumnRights {
   const allowed = (action: PermissionAction) => projectCan(project, meId, action).allowed;
-  const setDone = allowed("column.setDone");
+  const deleteDone = projectCan(project, meId, "column.deleteDone");
   return {
     rename: allowed("column.rename"),
     reorderTeam: allowed("column.reorderTeam"),
-    setDone,
-    // Deleting the done column picks a new one, which is the owner's call.
-    delete: allowed("column.delete") && (!column.isDone || setDone),
+    setDone: allowed("column.setDone"),
+    delete: allowed("column.delete"),
+    // Only the owner deletes the done column (and chooses the next one).
+    deleteBlocked: column.isDone && !deleteDone.allowed ? deleteDone.reason : null,
   };
 }

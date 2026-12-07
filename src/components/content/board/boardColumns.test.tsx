@@ -14,7 +14,7 @@ import { LOCKED_CARD_LABEL } from "./taskCard";
 
 vi.mock("@/components/ui/toast/toast", () => ({ toast: vi.fn(), dismissToast: vi.fn() }));
 
-const filters: BoardFilters = { priority: "all", onlyMine: false, meId: "demo", hiddenIds: [] };
+const filters: BoardFilters = { priority: "all", onlyMine: false, meId: "demo" };
 const COLUMN_WIDTH = 320;
 
 /**
@@ -360,5 +360,77 @@ describe("BoardColumns: who may move which card", () => {
 
     expect(screen.getByPlaceholderText(/What needs doing, and why\?/)).toBeInTheDocument();
     expect(screen.getByLabelText("Due date (optional)")).toHaveAccessibleDescription("You can't change this later");
+  });
+});
+
+describe("BoardColumns: opening a card (QA1 B1)", () => {
+  const board = projectDetail({ tasks: [boardTask("a", { title: "Fix login" })] });
+
+  function renderBoard() {
+    const onOpenTask = vi.fn();
+    renderWithStore(
+      <BoardColumns project={board} filters={filters} meId="demo" today="2026-11-22" onOpenTask={onOpenTask} />
+    );
+    const card = screen.getByRole("button", { name: /^Fix login\. Press Enter to open/ });
+    return { onOpenTask, card };
+  }
+
+  it("a single click (press and release without moving) opens the task", () => {
+    const { onOpenTask, card } = renderBoard();
+
+    fireEvent.mouseDown(card, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.mouseUp(card, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.click(card);
+
+    expect(onOpenTask).toHaveBeenCalledTimes(1);
+    expect(onOpenTask).toHaveBeenCalledWith("a");
+  });
+
+  it("Enter opens it from the keyboard", () => {
+    const { onOpenTask, card } = renderBoard();
+
+    fireEvent.keyDown(card, { key: "Enter", code: "Enter" });
+
+    expect(onOpenTask).toHaveBeenCalledWith("a");
+  });
+});
+
+describe("BoardColumns: due chips on done tasks (QA1 B6)", () => {
+  it("shows no late badge in the done column, but a neutral Done late when finished after the due day", () => {
+    const board = projectDetail({
+      tasks: [
+        boardTask("late-open", { title: "Open and late", columnId: "todo", dueDate: "2026-11-19" }),
+        boardTask("late-done", {
+          title: "Done after due",
+          columnId: "done",
+          dueDate: "2026-11-19",
+          completedAt: "2026-11-21T15:00:00.000Z",
+        }),
+        boardTask("on-time", {
+          title: "Done on time",
+          columnId: "done",
+          dueDate: "2026-11-25",
+          completedAt: "2026-11-21T15:00:00.000Z",
+        }),
+      ],
+    });
+    renderWithStore(
+      <BoardColumns project={board} filters={filters} meId="demo" today="2026-11-22" onOpenTask={vi.fn()} />
+    );
+
+    const done = screen.getByRole("region", { name: /^Done/ });
+    expect(within(done).queryByText(/^\d+d late$/)).toBeNull();
+    expect(within(done).getAllByText("Done late")).toHaveLength(1);
+    expect(within(screen.getByRole("region", { name: /^To do/ })).getByText("3d late")).toBeInTheDocument();
+  });
+
+  it("wraps a long unbroken word in a card title inside the card (QA1 B2)", () => {
+    const word = "x".repeat(100);
+    const board = projectDetail({ tasks: [boardTask("long", { title: word })] });
+    renderWithStore(
+      <BoardColumns project={board} filters={filters} meId="demo" today="2026-11-22" onOpenTask={vi.fn()} />
+    );
+
+    expect(screen.getByText(word)).toHaveClass("wrap-anywhere");
   });
 });

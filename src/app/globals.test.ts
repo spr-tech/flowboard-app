@@ -59,6 +59,22 @@ describe("globals.css as built", () => {
     expect(reduced).toMatch(/\.skeleton::after\s*\{\s*animation:\s*none !important;\s*display:\s*none;/);
   });
 
+  it("ships the warning's attention animation (1s, once), and turns it off under reduced motion", () => {
+    expect(builtCss).toMatch(/@keyframes attention\s*\{/);
+    expect(builtCss).toMatch(/\.animate-attention\s*\{\s*animation:\s*var\(--animate-attention\)/);
+    expect(builtCss).toMatch(/--animate-attention:\s*attention 1s ease-in-out 1;/);
+    const reduced = builtCss.slice(builtCss.indexOf("prefers-reduced-motion"));
+    expect(reduced).toMatch(/\.animate-attention,[^{]*\{\s*animation:\s*none !important;/);
+  });
+
+  it("ships the just-created card highlight (3s fade, once), static and still under reduced motion", () => {
+    expect(builtCss).toMatch(/@keyframes just-created\s*\{/);
+    expect(builtCss).toMatch(/--animate-just-created:\s*just-created 3s ease-out 1;/);
+    expect(builtCss).toMatch(/\.just-created-static\s*\{\s*box-shadow:\s*var\(--just-created-ring\);/);
+    const reduced = builtCss.slice(builtCss.indexOf("prefers-reduced-motion"));
+    expect(reduced).toMatch(/\.animate-just-created,[^{]*\{\s*animation:\s*none !important;/);
+  });
+
   it("gives the board row a slim sand scrollbar", () => {
     const rule = builtCss.match(/\.board-scrollbar\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(rule).toMatch(/scrollbar-width:\s*thin/);

@@ -1,12 +1,13 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2 } from "lucide-react";
 
 import { Avatar } from "@/components/ui/avatar/avatar";
 import { Button } from "@/components/ui/button/button";
+import { Dialog } from "@/components/ui/dialog/dialog";
 import { createNoteSchema, NOTE_BODY_MAX, type CreateNoteFormValues } from "@/models/validations/boardValidation";
 import { useAddNoteMutation, useDeleteNoteMutation, useListNotesQuery } from "@/services/notesService";
 import { applyApiError } from "@/utilities/helpers/applyApiError";
@@ -20,13 +21,15 @@ const noteTime = (iso: string) =>
 
 /**
  * Notes under the description, oldest first: who wrote each and when, in a sunken box. Anyone who
- * can see the task adds one (1 to 1000 characters); the author deletes their own, the owner any.
+ * can see the task adds one (1 to 1000 characters); the author deletes their own, the owner any,
+ * after confirming (a deleted note can't be brought back).
  */
 export function TaskNotes({ project, taskId, meId }: TaskNotesProps) {
   const fieldId = useId();
   const { data: notes, isLoading } = useListNotesQuery(taskId);
   const [addNote] = useAddNoteMutation();
-  const [deleteNote] = useDeleteNoteMutation();
+  const [deleteNote, { isLoading: isDeleting }] = useDeleteNoteMutation();
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -42,6 +45,16 @@ export function TaskNotes({ project, taskId, meId }: TaskNotesProps) {
     } catch (error) {
       applyApiError(error, ["body"], setError);
     }
+  };
+
+  const confirmDelete = async () => {
+    if (!confirmingId) return;
+    try {
+      await deleteNote({ taskId, noteId: confirmingId }).unwrap();
+    } catch {
+      // The base query showed why.
+    }
+    setConfirmingId(null);
   };
 
   return (
@@ -63,7 +76,7 @@ export function TaskNotes({ project, taskId, meId }: TaskNotesProps) {
                     <span className="font-semibold text-fg-primary">{note.author.name ?? "Someone"}</span> ·{" "}
                     {noteTime(note.createdAt)}
                   </p>
-                  <p className="text-sm whitespace-pre-wrap wrap-break-word">{note.body}</p>
+                  <p className="text-sm whitespace-pre-wrap wrap-anywhere">{note.body}</p>
                 </div>
                 {mayDelete && (
                   <Button
@@ -71,11 +84,7 @@ export function TaskNotes({ project, taskId, meId }: TaskNotesProps) {
                     size="sm"
                     startIcon={<Trash2 aria-hidden />}
                     aria-label={`Delete note from ${note.author.name ?? "someone"}`}
-                    onClick={() =>
-                      void deleteNote({ taskId, noteId: note.id })
-                        .unwrap()
-                        .catch(() => undefined)
-                    }
+                    onClick={() => setConfirmingId(note.id)}
                   />
                 )}
               </li>
@@ -110,6 +119,19 @@ export function TaskNotes({ project, taskId, meId }: TaskNotesProps) {
           className="self-end"
         />
       </form>
+      <Dialog
+        isOpen={confirmingId !== null}
+        onClose={() => !isDeleting && setConfirmingId(null)}
+        title="Delete this note?"
+        description="This can't be undone."
+        width="sm"
+        footer={
+          <>
+            <Button text="Cancel" variant="outline" onClick={() => setConfirmingId(null)} disabled={isDeleting} />
+            <Button text="Delete" variant="danger" onClick={confirmDelete} isLoading={isDeleting} />
+          </>
+        }
+      />
     </section>
   );
 }
