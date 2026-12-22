@@ -4,6 +4,7 @@
 // instead of creating a second API. Same cache, same error handling, same tags, so a later
 // "rename me" mutation can invalidate the Me tag and every screen showing the name updates.
 import type { MeResponse } from "@/models/responses/meResponses";
+import type { MarkTourSeenValues } from "@/models/validations/tourValidation";
 import { baseApi } from "@/configs/serviceConfig";
 import { CACHE } from "@/utilities/constants/cacheTimes";
 import { ApiTag } from "@/utilities/enums/apiTags";
@@ -53,10 +54,37 @@ export const accountService = baseApi.injectEndpoints({
         }
       },
     }),
+
+    /** A guided tour was finished or skipped. The answer goes straight into the Me cache. */
+    markTourSeen: builder.mutation<MeResponse, MarkTourSeenValues>({
+      query: (body) => ({ url: `/${controller}/tours`, method: "POST", body }),
+      onQueryStarted: async (_args, { dispatch, queryFulfilled }) => {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(accountService.util.upsertQueryData("getMe", undefined, data));
+        } catch {
+          // The base query's error toast says why; the tour plays again next time.
+        }
+      },
+    }),
+
+    /** "Replay tours" in settings: every tour plays again the next time its screen opens. */
+    resetTours: builder.mutation<MeResponse, void>({
+      query: () => ({ url: `/${controller}/tours`, method: "DELETE" }),
+      onQueryStarted: async (_args, { dispatch, queryFulfilled }) => {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(accountService.util.upsertQueryData("getMe", undefined, data));
+        } catch {
+          // The base query's error toast says why.
+        }
+      },
+    }),
   }),
 });
 
-export const { useUpdateMeMutation, useChangePasswordMutation } = accountService;
+export const { useUpdateMeMutation, useChangePasswordMutation, useMarkTourSeenMutation, useResetToursMutation } =
+  accountService;
 
 const { useGetMeQuery } = accountService;
 

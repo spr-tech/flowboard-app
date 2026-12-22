@@ -17,6 +17,7 @@ const me = {
   image: null,
   hasPassword: true,
   emailVerified: true,
+  toursSeen: [],
 };
 
 function get() {

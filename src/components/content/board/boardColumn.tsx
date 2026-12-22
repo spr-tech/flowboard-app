@@ -68,6 +68,8 @@ export function BoardColumn(props: BoardColumnProps) {
     <section
       ref={setNodeRef}
       aria-label={column.name}
+      data-tour="column"
+      data-done={column.isDone || undefined}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
         "flex w-full flex-col rounded-card bg-surface-sunken p-3 md:w-[300px] md:shrink-0",
@@ -134,12 +136,14 @@ export function BoardColumn(props: BoardColumnProps) {
           </div>
 
           {canAddTasks && (
-            <QuickAddForm
-              projectId={projectId}
-              columnId={column.id}
-              columnName={column.name}
-              needsDescription={needsDescription}
-            />
+            <div data-tour="add-task">
+              <QuickAddForm
+                projectId={projectId}
+                columnId={column.id}
+                columnName={column.name}
+                needsDescription={needsDescription}
+              />
+            </div>
           )}
         </div>
       </div>

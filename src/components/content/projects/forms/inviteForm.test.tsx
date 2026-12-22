@@ -14,6 +14,7 @@ const me: MeResponse = {
   image: null,
   hasPassword: true,
   emailVerified: false,
+  toursSeen: ["dashboard", "board", "task", "projectSettings"],
 };
 
 describe("InviteForm", () => {

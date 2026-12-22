@@ -40,6 +40,7 @@ const me = {
   image: null,
   hasPassword: true,
   emailVerified: true,
+  toursSeen: [],
 };
 
 /** A live row for code "123456". */

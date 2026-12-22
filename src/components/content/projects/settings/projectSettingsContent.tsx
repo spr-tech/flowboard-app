@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 
+import { PageTour } from "@/components/content/onboarding/pageTour";
 import { Button } from "@/components/ui/button/button";
 import { ButtonLink } from "@/components/ui/button/buttonLink";
 import { useMe } from "@/services/accountService";
@@ -123,6 +124,7 @@ export default function ProjectSettingsContent({ projectId }: { projectId: strin
       </SettingsSection>
 
       {isOwner ? <DeleteProjectDialog project={project} /> : <LeaveProjectDialog project={project} />}
+      <PageTour name="projectSettings" />
     </div>
   );
 }

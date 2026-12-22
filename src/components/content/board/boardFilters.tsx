@@ -30,7 +30,7 @@ export function BoardFilters() {
   const onlyMine = useAppSelector(selectOnlyMyTasks);
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div data-tour="board-filters" className="flex flex-wrap items-center gap-3">
       <div
         role="group"
         aria-label="Filter by priority"

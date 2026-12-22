@@ -47,7 +47,7 @@ export function BoardViewSwitch({ projectId, teamView, hasOwnOrder }: BoardViewS
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div data-tour="board-views" className="flex flex-wrap items-center gap-2">
       <div role="group" aria-label="Board view" className="flex rounded-full bg-surface-sunken p-1 text-sm">
         {VIEWS.map((view) => {
           const isOn = view.teamView === teamView;

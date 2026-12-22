@@ -28,7 +28,7 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Main" className="flex flex-col gap-1">
+    <nav aria-label="Main" data-tour="sidebar-nav" className="flex flex-col gap-1">
       {navItems.map(({ label, href, icon: Icon }) => {
         const isCurrent = isActive(pathname, href);
         return (

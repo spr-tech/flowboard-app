@@ -31,3 +31,4 @@ Not built yet; each is its own branch.
 5. **"Your view" and "Team view" for members**, instead of "Reset to team view". Switching keeps the personal order; "Clear my order" sits inside Your view. In Team view, members can move their own tasks between columns but not reorder. Covers cards and columns. The board opens in the last view used.
 6. **Dashboard layout fix.** Two independent columns, `display: contents` on phones. Its own small PR.
 7. **Set a password for accounts without one** (Google and GitHub), plus the forgot-password email wording for them.
+8. **Guided tours** (`feature-onboarding-tour`). driver.js tours on the dashboard, board, task drawer and project settings, shown once per account and replayable from settings. See "Guided tours" in `01-product-and-flows.md`. Then: **in-app notifications** (a bell, invites accepted from it, polling first, then a push service).

@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/primitives/sheet";
+import { isInsideTour, isTourRunning } from "@/components/ui/tour/guidedTour";
 import { cn } from "@/utilities/helpers/cn";
 
 // Repeats the primitive's `data-[side=…]` prefix so these replace its max width rather than lose to it.
@@ -48,6 +49,10 @@ export function Drawer({
       <SheetContent
         side={side}
         {...(description ? {} : { "aria-describedby": undefined })}
+        // A guided tour can run inside the drawer: its buttons sit outside the drawer, so a click on
+        // them mustn't count as "outside", and Escape closes the tour, not the drawer.
+        onInteractOutside={(event) => isInsideTour(event.target) && event.preventDefault()}
+        onEscapeKeyDown={(event) => isTourRunning() && event.preventDefault()}
         className={cn("gap-0 border-line-subtle bg-surface-card text-fg-primary", widthClasses[width], className)}
       >
         <SheetHeader className={cn("px-6 pt-6 pb-4 pr-12", isTitleHidden && "sr-only")}>

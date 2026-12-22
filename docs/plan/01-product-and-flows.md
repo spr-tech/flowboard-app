@@ -25,7 +25,7 @@ A Kanban workspace where a small team (about 2–10 people) plans a project and 
 A workspace layer above projects, notifications, global search, comments, attachments, real-time updates, viewer role, transferring ownership.
 
 ## Flows
-1. **First visit:** landing → sign up → `/verify-email` (enter the emailed code; nothing else in the app opens until it's confirmed) → empty dashboard → "Create your first project" → name + colour → board with 3 columns → invite prompt (skippable) → first task.
+1. **First visit:** landing → sign up → `/verify-email` (enter the emailed code; nothing else in the app opens until it's confirmed) → empty dashboard (the dashboard tour plays; see "Guided tours" below) → "Create your first project" → name + colour → board with 3 columns → invite prompt (skippable) → first task.
 2. **Accept invite:** email link → `/invite/[token]` → no account: sign up with the email pre-filled; has account: sign in → joins as MEMBER → lands on the board.
 3. **Daily use:** sign in → dashboard → open a project → drag tasks, or open one to update it.
 4. **Create/edit a task:** "+ Add task" at the bottom of a column → type a title, Enter → card appears (members first fill in a short form: title, a description of at least 20 characters, an optional due date) → click the card → side drawer with details and notes.
@@ -98,3 +98,10 @@ Three roles per project. One pure helper, `can(action, context)` in `src/utiliti
 - **Task order.** Tasks and columns sort by position, then createdAt, then id, on the server and in the browser, so tasks added in bulk (same createdAt) and any equal positions always show in the same order.
 - **"New" badge.** Tasks created by members show a lime "New" badge to the owner until the owner opens the task.
 - **Notes.** Anyone who can see the task adds a note (1 to 1000 characters). Authors delete their own; the owner deletes any. Notes are never edited.
+
+## Guided tours
+Short step-by-step popups (driver.js) that point at parts of a screen and explain them, with Back, Next, Skip and a step counter.
+- Four tours, each played the first time someone opens that screen: `dashboard`, `board`, `task` (the first time a task is opened) and `projectSettings`.
+- Everyone sees each tour once, existing accounts included. Finishing, skipping or closing a tour marks it seen for that account, on every device.
+- Steps whose control isn't on screen (because of the role, permissions or a phone layout) are left out, so members never get told to use a button they don't have.
+- "Replay tours" in account settings clears the seen list; each tour plays again the next time its screen opens.

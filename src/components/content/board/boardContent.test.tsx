@@ -16,6 +16,7 @@ const me = {
   image: null,
   hasPassword: true,
   emailVerified: true,
+  toursSeen: ["dashboard", "board", "task", "projectSettings"],
 };
 
 function boardWith(overrides: Partial<ProjectDetail> = {}) {

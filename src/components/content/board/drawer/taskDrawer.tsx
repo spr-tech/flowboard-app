@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { PageTour } from "@/components/content/onboarding/pageTour";
 import { Drawer } from "@/components/ui/drawer/drawer";
 import type { ProjectDetail } from "@/models/responses/projectResponses";
 import { useTaskParam } from "@/utilities/hooks/useTaskParam";
@@ -37,14 +38,17 @@ export function TaskDrawer({ project, meId }: TaskDrawerProps) {
       width="lg"
     >
       {task && (
-        <TaskDrawerForm
-          key={task.id}
-          project={project}
-          task={task}
-          meId={meId}
-          flushRef={flushRef}
-          onDeleted={closeTask}
-        />
+        <>
+          <TaskDrawerForm
+            key={task.id}
+            project={project}
+            task={task}
+            meId={meId}
+            flushRef={flushRef}
+            onDeleted={closeTask}
+          />
+          <PageTour name="task" insideDialog />
+        </>
       )}
     </Drawer>
   );

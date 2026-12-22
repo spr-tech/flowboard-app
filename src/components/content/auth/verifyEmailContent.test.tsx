@@ -19,7 +19,15 @@ const status: VerificationStatusResponse = {
   resendAvailableAt: null,
   sendsLeftThisHour: 2,
 };
-const me = { id: "u1", name: "Ada", email: "ada@team.dev", image: null, hasPassword: true, emailVerified: true };
+const me = {
+  id: "u1",
+  name: "Ada",
+  email: "ada@team.dev",
+  image: null,
+  hasPassword: true,
+  emailVerified: true,
+  toursSeen: ["dashboard", "board", "task", "projectSettings"],
+};
 
 /** The verify page's requests: the status, and a code check answered by `answerCode`. */
 function serve(answerCode: (code: string) => Response) {

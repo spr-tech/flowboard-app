@@ -9,7 +9,15 @@ import { POST } from "./route";
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/server/auth/emailVerification.service", () => ({ verifyCode: vi.fn() }));
 
-const me = { id: "u1", name: "Ada", email: "ada@example.com", image: null, hasPassword: true, emailVerified: true };
+const me = {
+  id: "u1",
+  name: "Ada",
+  email: "ada@example.com",
+  image: null,
+  hasPassword: true,
+  emailVerified: true,
+  toursSeen: [],
+};
 const post = (body: unknown) => POST(jsonRequest("/api/auth/verify-email/code", "POST", body), segment());
 
 beforeEach(() => signInAs("u1"));

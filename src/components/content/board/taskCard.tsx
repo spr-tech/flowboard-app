@@ -126,6 +126,7 @@ export function TaskCard({ task, isInDoneColumn, today, onOpen, isDisabled = fal
         cardRef.current = node;
       }}
       data-just-created={justCreated ?? undefined}
+      data-tour="task-card"
       {...attributes}
       {...listeners}
       onKeyDown={onKeyDown}

@@ -18,6 +18,7 @@ const me = {
   image: null,
   hasPassword: true,
   emailVerified: true,
+  toursSeen: ["dashboard", "board", "task", "projectSettings"],
 };
 const detail = (role: "OWNER" | "MEMBER"): ProjectDetail =>
   projectDetail({ colour: "blue", taskCount: 3, me: boardMembership({ role }) });

@@ -1,12 +1,13 @@
 "use client";
 
-import { LogOut, Monitor } from "lucide-react";
+import { Compass, LogOut, Monitor } from "lucide-react";
 
 import type { SignInMethod } from "@/models/auth/signInMethod";
 import { SettingsSection } from "@/components/content/projects/settings/settingsSection";
 import { Button } from "@/components/ui/button/button";
 import { Skeleton, SkeletonScreen } from "@/components/ui/skeleton/skeleton";
-import { useMe } from "@/services/accountService";
+import { toast } from "@/components/ui/toast/toast";
+import { useMe, useResetToursMutation } from "@/services/accountService";
 import { useAppDispatch } from "@/stores/hooks";
 import { dialogOpened } from "@/stores/uiSlice";
 import { useDelayedFlag } from "@/utilities/hooks/useDelayedFlag";
@@ -24,6 +25,11 @@ const SECTIONS = {
     title: "Password",
     description: "Changing your password signs you out on every other device.",
   },
+  tours: {
+    id: "account-tours",
+    title: "Guided tours",
+    description: "The short tips shown the first time you open the dashboard, a board, a task and project settings.",
+  },
   session: { id: "account-session", title: "Session", description: "Sign out of Flowboard on this device." },
 } as const;
 
@@ -33,10 +39,11 @@ const METHOD_LABELS: Record<SignInMethod, string> = {
   google: "Google",
 };
 
-/** /settings (docs/designs/app-screens.md, "Account settings"): Profile, Password, Session. */
+/** /settings (docs/designs/app-screens.md, "Account settings"): Profile, Password, Guided tours, Session. */
 export default function SettingsContent({ signInMethod }: { signInMethod?: SignInMethod }) {
   const dispatch = useAppDispatch();
   const { data: me, isLoading } = useMe();
+  const [resetTours, { isLoading: isResetting }] = useResetToursMutation();
   const showSkeleton = useDelayedFlag(isLoading);
 
   const header = (
@@ -81,6 +88,29 @@ export default function SettingsContent({ signInMethod }: { signInMethod?: SignI
             </p>
           </div>
         )}
+      </SettingsSection>
+
+      <SettingsSection {...SECTIONS.tours}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <span className="flex items-center gap-3">
+            <Compass aria-hidden className="size-5 text-fg-muted" />
+            <span>
+              <span className="block font-semibold">Replay the tours</span>
+              <span className="block text-sm text-fg-muted">
+                Each tour plays again the next time you open its screen.
+              </span>
+            </span>
+          </span>
+          <Button
+            text="Replay tours"
+            variant="secondary"
+            isLoading={isResetting}
+            onClick={async () => {
+              const result = await resetTours();
+              if ("data" in result) toast({ type: "success", message: "Tours will play again as you go." });
+            }}
+          />
+        </div>
       </SettingsSection>
 
       <SettingsSection {...SECTIONS.session}>

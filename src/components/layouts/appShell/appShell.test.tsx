@@ -21,6 +21,7 @@ const me: MeResponse = {
   image: null,
   hasPassword: true,
   emailVerified: true,
+  toursSeen: ["dashboard", "board", "task", "projectSettings"],
 };
 const newUser: DashboardSummary = {
   firstName: "Ada",
