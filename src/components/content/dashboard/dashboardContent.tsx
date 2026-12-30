@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
+import { PageTour } from "@/components/content/onboarding/pageTour";
 import { Button } from "@/components/ui/button/button";
 import { Skeleton, SkeletonScreen } from "@/components/ui/skeleton/skeleton";
 import { useMe } from "@/services/accountService";
@@ -81,7 +82,10 @@ export default function DashboardContent({ filter }: { filter: DashboardFilter }
         <p className="max-w-md text-fg-secondary">
           Start with a project. You&apos;ll get a board with To do, In progress and Done, ready for your first task.
         </p>
-        <Button text="Create your first project" startIcon={<Plus aria-hidden />} onClick={openNewProject} />
+        <span data-tour="create-first-project" className="inline-flex">
+          <Button text="Create your first project" startIcon={<Plus aria-hidden />} onClick={openNewProject} />
+        </span>
+        <PageTour name="dashboard" />
       </section>
     );
   }
@@ -89,7 +93,9 @@ export default function DashboardContent({ filter }: { filter: DashboardFilter }
   return (
     <div className="flex flex-col gap-6">
       <Greeting summary={summary} hour={new Date().getHours()} />
-      <StatCards summary={summary} filter={filter} onFilter={setFilter} />
+      <div data-tour="stat-cards">
+        <StatCards summary={summary} filter={filter} onFilter={setFilter} />
+      </div>
       <DashboardRows
         cards={[
           <MyTasksSection key="tasks" day={day} filter={filter} onClearFilter={() => setFilter("all")} />,
@@ -100,6 +106,7 @@ export default function DashboardContent({ filter }: { filter: DashboardFilter }
           <TeamActivity key="activity" meId={me?.id ?? null} />,
         ]}
       />
+      <PageTour name="dashboard" />
     </div>
   );
 }
@@ -109,6 +116,9 @@ export default function DashboardContent({ filter }: { filter: DashboardFilter }
  * days, Open work by priority, Projects, Completed, Team activity.
  */
 const PHONE_ORDER = ["order-1", "order-4", "order-2", "order-3", "order-5", "order-6"] as const;
+
+/** The dashboard tour's markers, by the card's place in DashboardRows. */
+const TOUR_MARKERS = ["my-tasks", "project-progress", undefined, undefined, undefined, "team-activity"] as const;
 
 /**
  * Three rows from lg up, each a wide card and a narrow one: My tasks | Projects, Next 7 days | Open
@@ -120,7 +130,7 @@ function DashboardRows({ cards }: { cards: ReactNode[] }) {
   return (
     <div className="flex min-w-0 flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       {cards.map((card, index) => (
-        <div key={index} className={cn("min-w-0 lg:order-none", PHONE_ORDER[index])}>
+        <div key={index} data-tour={TOUR_MARKERS[index]} className={cn("min-w-0 lg:order-none", PHONE_ORDER[index])}>
           {card}
         </div>
       ))}

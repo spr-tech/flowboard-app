@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+import { PageTour } from "@/components/content/onboarding/pageTour";
 import { ProjectLoadProblem } from "@/components/content/projects/projectLoadProblem";
 import { useMe } from "@/services/accountService";
 import { useProject } from "@/services/projectsService";
@@ -87,6 +88,7 @@ export default function BoardContent({ projectId }: { projectId: string }) {
         onOpenTask={openTask}
       />
       <TaskDrawer project={project} meId={me?.id ?? null} />
+      <PageTour name="board" />
       <DeleteColumnDialog project={project} />
       {projectCan(project, me?.id ?? null, "task.bulkCreate").allowed && <BulkTasksDialog project={project} />}
       {projectCan(project, me?.id ?? null, "member.invite").allowed && (

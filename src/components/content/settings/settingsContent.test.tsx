@@ -20,6 +20,7 @@ const ada: MeResponse = {
   image: null,
   hasPassword: true,
   emailVerified: true,
+  toursSeen: ["dashboard", "board", "task", "projectSettings"],
 };
 
 function renderSettings(
@@ -150,5 +151,20 @@ describe("Account settings: Session", () => {
 
     expect(store.getState().ui.openDialog).toEqual({ kind: "signOut" });
     expect(signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("Account settings: Guided tours", () => {
+  it("Replay tours clears the seen list and says the tours will play again", async () => {
+    const { writes } = renderSettings(ada, () => jsonResponse(200, { ...ada, toursSeen: [] }));
+
+    const tours = await screen.findByRole("region", { name: "Guided tours" });
+    await userEvent.click(within(tours).getByRole("button", { name: "Replay tours" }));
+
+    await vi.waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({ type: "success", message: "Tours will play again as you go." })
+    );
+    expect(writes()[0].method).toBe("DELETE");
+    expect(new URL(writes()[0].url).pathname).toBe("/api/me/tours");
   });
 });

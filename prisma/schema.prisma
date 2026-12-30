@@ -52,6 +52,8 @@ model User {
   image             String?
   // Sessions issued before this moment are treated as signed out.
   passwordChangedAt DateTime?
+  // Guided tours this person has finished or skipped ("dashboard", "board", ...). Empty = none yet.
+  toursSeen         String[]  @default([])
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 

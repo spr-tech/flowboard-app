@@ -61,7 +61,7 @@ export function AssigneeField(props: AssigneeFieldProps) {
   const name = task.assignee ? `${task.assignee.name ?? "Unnamed"}${task.assignee.id === meId ? " (you)" : ""}` : null;
   const showTake = !task.assignee && !inDoneColumn;
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    <div data-tour="task-assignee" className="flex min-w-0 flex-col gap-1">
       <span className={labelClass}>Assignee</span>
       <span className="min-w-0 text-[15px] wrap-anywhere text-fg-primary">{name ?? "Unassigned"}</span>
       {showTake && (

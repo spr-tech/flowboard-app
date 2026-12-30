@@ -7,8 +7,17 @@ import { BCRYPT_ROUNDS } from "@/server/auth/auth.service";
 import { assertPasswordAllowed } from "@/server/auth/passwordRules";
 import { ApiError, unauthenticated } from "@/server/lib/errors";
 import { prisma } from "@/server/lib/prisma";
+import { isTourName, type TourName } from "@/utilities/enums/tourNames";
 
-const meSelect = { id: true, name: true, email: true, image: true, passwordHash: true, emailVerified: true } as const;
+const meSelect = {
+  id: true,
+  name: true,
+  email: true,
+  image: true,
+  passwordHash: true,
+  emailVerified: true,
+  toursSeen: true,
+} as const;
 
 type UserRow = {
   id: string;
@@ -17,12 +26,19 @@ type UserRow = {
   image: string | null;
   passwordHash: string | null;
   emailVerified: Date | null;
+  toursSeen: string[];
 };
 
 /** The hash is read only to answer "has a password?"; it never leaves this file. */
 function toMe(user: UserRow): MeResponse {
-  const { passwordHash, emailVerified, ...rest } = user;
-  return { ...rest, hasPassword: passwordHash !== null, emailVerified: emailVerified !== null };
+  const { passwordHash, emailVerified, toursSeen, ...rest } = user;
+  return {
+    ...rest,
+    hasPassword: passwordHash !== null,
+    emailVerified: emailVerified !== null,
+    // A tour that has since been removed is dropped, so the browser only sees names it knows.
+    toursSeen: toursSeen.filter(isTourName),
+  };
 }
 
 export async function getMe(userId: string): Promise<MeResponse> {
@@ -70,4 +86,22 @@ export async function changePassword(
       select: meSelect,
     })
   );
+}
+
+/**
+ * A guided tour was finished, skipped or closed: it won't play again on any device. Adds the name
+ * only when it isn't there yet (one conditional update), so two tabs closing the same tour can't
+ * store it twice.
+ */
+export async function markTourSeen(userId: string, tour: TourName): Promise<MeResponse> {
+  await prisma.user.updateMany({
+    where: { id: userId, NOT: { toursSeen: { has: tour } } },
+    data: { toursSeen: { push: tour } },
+  });
+  return getMe(userId);
+}
+
+/** "Replay tours" in settings: every tour plays again the next time its screen opens. */
+export async function resetTours(userId: string): Promise<MeResponse> {
+  return toMe(await prisma.user.update({ where: { id: userId }, data: { toursSeen: [] }, select: meSelect }));
 }

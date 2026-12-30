@@ -45,9 +45,9 @@ const priorities: { value: TaskPriority; label: string }[] = [
 const PRIORITY_LABELS: Record<TaskPriority, string> = { LOW: "Low", MEDIUM: "Medium", HIGH: "High" };
 
 /** A field I can't change: its label and its value as plain text, not a disabled control. */
-function ReadOnlyField({ name, children }: { name: string; children: ReactNode }) {
+function ReadOnlyField({ name, tour, children }: { name: string; tour?: string; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    <div data-tour={tour} className="flex min-w-0 flex-col gap-1">
       <span className={label}>{name}</span>
       <div className="min-w-0 text-[15px] wrap-anywhere text-fg-primary">{children}</div>
     </div>
@@ -182,7 +182,7 @@ export function TaskDrawerForm({ project, task, meId, flushRef, onDeleted }: Tas
       )}
 
       {rights.title.allowed ? (
-        <div className="flex flex-col gap-2">
+        <div data-tour="task-title" className="flex flex-col gap-2">
           <label htmlFor={ids.title} className={label}>
             Title
           </label>
@@ -202,7 +202,7 @@ export function TaskDrawerForm({ project, task, meId, flushRef, onDeleted }: Tas
           )}
         </div>
       ) : (
-        <ReadOnlyField name="Title">
+        <ReadOnlyField name="Title" tour="task-title">
           <span className="font-heading text-lg font-bold wrap-anywhere">{task.title}</span>
         </ReadOnlyField>
       )}
@@ -211,7 +211,7 @@ export function TaskDrawerForm({ project, task, meId, flushRef, onDeleted }: Tas
       {/* One column on phones, so long names and dates never truncate. */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {rights.move.allowed ? (
-          <div className="flex min-w-0 flex-col gap-2">
+          <div data-tour="task-column" className="flex min-w-0 flex-col gap-2">
             <label htmlFor={ids.column} className={label}>
               Column
             </label>
@@ -229,7 +229,9 @@ export function TaskDrawerForm({ project, task, meId, flushRef, onDeleted }: Tas
             </select>
           </div>
         ) : (
-          <ReadOnlyField name="Column">{column?.name ?? ""}</ReadOnlyField>
+          <ReadOnlyField name="Column" tour="task-column">
+            {column?.name ?? ""}
+          </ReadOnlyField>
         )}
         <AssigneeField
           id={ids.assignee}
@@ -245,7 +247,7 @@ export function TaskDrawerForm({ project, task, meId, flushRef, onDeleted }: Tas
           fieldClass={field}
         />
         {rights.priority.allowed ? (
-          <div className="flex min-w-0 flex-col gap-2">
+          <div data-tour="task-priority" className="flex min-w-0 flex-col gap-2">
             <label htmlFor={ids.priority} className={label}>
               Priority
             </label>
@@ -263,10 +265,12 @@ export function TaskDrawerForm({ project, task, meId, flushRef, onDeleted }: Tas
             </select>
           </div>
         ) : (
-          <ReadOnlyField name="Priority">{PRIORITY_LABELS[task.priority]}</ReadOnlyField>
+          <ReadOnlyField name="Priority" tour="task-priority">
+            {PRIORITY_LABELS[task.priority]}
+          </ReadOnlyField>
         )}
         {rights.dueDate.allowed ? (
-          <div className="flex min-w-0 flex-col gap-2">
+          <div data-tour="task-due" className="flex min-w-0 flex-col gap-2">
             <label htmlFor={ids.due} className={label}>
               Due date
             </label>
@@ -279,7 +283,9 @@ export function TaskDrawerForm({ project, task, meId, flushRef, onDeleted }: Tas
             />
           </div>
         ) : (
-          <ReadOnlyField name="Due date">{task.dueDate ? formatDay(task.dueDate) : "No due date"}</ReadOnlyField>
+          <ReadOnlyField name="Due date" tour="task-due">
+            {task.dueDate ? formatDay(task.dueDate) : "No due date"}
+          </ReadOnlyField>
         )}
       </div>
 
@@ -315,9 +321,13 @@ export function TaskDrawerForm({ project, task, meId, flushRef, onDeleted }: Tas
         </ReadOnlyField>
       )}
 
-      <TaskNotes project={project} taskId={task.id} meId={meId} />
+      <div data-tour="task-notes">
+        <TaskNotes project={project} taskId={task.id} meId={meId} />
+      </div>
 
-      <TaskHistory taskId={task.id} meId={meId} />
+      <div data-tour="task-history">
+        <TaskHistory taskId={task.id} meId={meId} />
+      </div>
 
       <div
         className={cn(

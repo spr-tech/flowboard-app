@@ -54,9 +54,11 @@ Email verification notes:
 ## Account
 | Method | Path | Who | What |
 |---|---|---|---|
-| GET | /api/me | Signed in | Current user: `{ id, name, email, image, hasPassword, emailVerified }` (`hasPassword` false for GitHub-only accounts; `emailVerified` a boolean, never the date). Built in milestone 4 |
+| GET | /api/me | Signed in | Current user: `{ id, name, email, image, hasPassword, emailVerified, toursSeen }` (`hasPassword` false for GitHub-only accounts; `emailVerified` a boolean, never the date). Built in milestone 4 |
 | PATCH | /api/me | Signed in | Update name |
 | PATCH | /api/me/password | Email users | Current + new password |
+| POST | /api/me/tours | Signed in | `{ tour }` (one of `dashboard`, `board`, `task`, `projectSettings`). Marks that tour seen; seeing one twice keeps one entry. Returns me |
+| DELETE | /api/me/tours | Signed in | "Replay tours": clears the seen list. Returns me |
 
 Account notes (milestone 9):
 - PATCH /api/me takes `{ name }` (3 to 80 characters, trimmed) and returns me.

@@ -18,6 +18,7 @@ const ada: MeResponse = {
   image: null,
   hasPassword: true,
   emailVerified: true,
+  toursSeen: ["dashboard", "board", "task", "projectSettings"],
 };
 
 beforeEach(() => {

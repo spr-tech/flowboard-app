@@ -61,7 +61,11 @@ export function BoardHeader({ project }: { project: ProjectDetail }) {
             ))}
           </span>
           {projectCan(project, null, "task.bulkCreate").allowed && <BulkTasksButton />}
-          {projectCan(project, null, "member.invite").allowed && <InviteButton />}
+          {projectCan(project, null, "member.invite").allowed && (
+            <span data-tour="invite" className="inline-flex">
+              <InviteButton />
+            </span>
+          )}
           <ButtonLink
             href={`/projects/${project.id}/settings`}
             text="Settings"

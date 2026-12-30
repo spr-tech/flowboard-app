@@ -122,17 +122,19 @@ export function ColumnHeader(props: ColumnHeaderProps) {
           </span>
         )}
         {renameText === null && (
-          <ColumnMenu
-            columnName={column.name}
-            addedBy={column.createdBy.name ?? "someone"}
-            addedAt={column.createdAt}
-            isDone={column.isDone}
-            isLastColumn={isLastColumn}
-            rights={rights}
-            onRename={() => setRenameText(column.name)}
-            onSetDone={() => void setDone()}
-            onDelete={() => dispatch(dialogOpened({ kind: "deleteColumn", columnId: column.id }))}
-          />
+          <span data-tour="column-menu" className="inline-flex">
+            <ColumnMenu
+              columnName={column.name}
+              addedBy={column.createdBy.name ?? "someone"}
+              addedAt={column.createdAt}
+              isDone={column.isDone}
+              isLastColumn={isLastColumn}
+              rights={rights}
+              onRename={() => setRenameText(column.name)}
+              onSetDone={() => void setDone()}
+              onDelete={() => dispatch(dialogOpened({ kind: "deleteColumn", columnId: column.id }))}
+            />
+          </span>
         )}
       </span>
     </header>

@@ -46,6 +46,7 @@ A query *provides* tags; a mutation *invalidates* them; RTK Query refetches ever
 | Invite / cancel / resend | that project's Invite list |
 | Remove member / leave | Member, Board, Project list, Activity |
 | Rename me (settings) | Me |
+| Mark a tour seen / replay tours | nothing: the returned me is written straight into the Me cache |
 
 ## Cache settings
 In `src/utilities/constants/cacheTimes.ts` as `CACHE.<kind>`. RTK Query accepts `keepUnusedDataFor` per endpoint, but the refetch options only API-wide or per subscription (the options given to a `use…Query` hook). So each entry has an `endpoint` part (spread into the endpoint definition) and a `subscription` part (passed by the service's hook).

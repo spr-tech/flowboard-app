@@ -26,7 +26,9 @@ Every screen has designed loading (skeleton), empty and error (with retry) state
    - "Add tasks in bulk" dialog (a bottom sheet on phones): Paste step (text box, "Read as …" line) → Check step ("Set all" bar, one card per task: title, description, then column, priority, assignee, due date in 4 columns on desktop and 2 on phones; amber notes for guesses and duplicates) → "Create N tasks". Styled native selects and date inputs, so phones get their own pickers. "Discard N pasted tasks?" on close
 10. Task drawer: `?task=<taskId>` on the board URL; title, description, priority, assignee, due date, column, delete
 11. Project settings `/projects/[projectId]/settings`: General · Columns · Members (list, invite, remove, pending invites with resend and cancel) · Danger zone
-12. Account settings `/settings`: name, change password (email users), sign out
+12. Account settings `/settings`: name, change password (email users), "Replay tours", sign out
 13. Not found and error pages
+
+Guided tours (see `01-product-and-flows.md`) run on the dashboard, the board, the task drawer and project settings. Each step points at an element marked `data-tour="<name>"`.
 
 Removed from the current app: the "Team" and "Workspace" sidebar items, search, the notifications bell, Google sign-in buttons.

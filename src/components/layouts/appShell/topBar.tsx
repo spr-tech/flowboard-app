@@ -30,12 +30,14 @@ export function TopBar({ user, onOpenMenu }: TopBarProps) {
 
       <div className="ml-auto flex items-center gap-2">
         {/* The same dialog slot as the dashboard's and the projects page's New project buttons. */}
-        <Button
-          text="Create"
-          size="sm"
-          startIcon={<Plus aria-hidden />}
-          onClick={() => dispatch(dialogOpened({ kind: "newProject" }))}
-        />
+        <span data-tour="create-button" className="inline-flex">
+          <Button
+            text="Create"
+            size="sm"
+            startIcon={<Plus aria-hidden />}
+            onClick={() => dispatch(dialogOpened({ kind: "newProject" }))}
+          />
+        </span>
         <UserMenu user={user} />
       </div>
     </header>

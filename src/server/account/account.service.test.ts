@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
-import { changePassword, getMe, updateMyName } from "./account.service";
+import { changePassword, getMe, markTourSeen, resetTours, updateMyName } from "./account.service";
 
 vi.mock("@/server/lib/prisma", async () => (await import("@/test/prismaMock")).prismaModule());
 
@@ -14,6 +14,7 @@ const row = {
   image: null,
   passwordHash: "hash",
   emailVerified: null,
+  toursSeen: [] as string[],
 };
 
 beforeEach(() => resetPrismaMock());
@@ -31,6 +32,7 @@ describe("getMe", () => {
       image: null,
       hasPassword: true,
       emailVerified: false,
+      toursSeen: [],
     });
     expect(me).not.toHaveProperty("passwordHash");
     expect(prismaMock.user.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "u1" } }));
@@ -66,6 +68,7 @@ describe("updateMyName", () => {
       image: null,
       hasPassword: true,
       emailVerified: false,
+      toursSeen: [],
     });
     expect(prismaMock.user.update).toHaveBeenCalledWith(expect.objectContaining({ data: { name: "Ada O." } }));
   });
@@ -124,5 +127,42 @@ describe("changePassword", () => {
       code: "NO_PASSWORD",
     });
     vi.useRealTimers();
+  });
+});
+
+describe("guided tours", () => {
+  it("getMe lists the tours already seen, dropping names that are no longer tours", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ ...row, toursSeen: ["board", "old-tour"] } as never);
+
+    expect((await getMe("u1")).toursSeen).toEqual(["board"]);
+  });
+
+  it("markTourSeen adds the tour only when it isn't there yet, then returns me", async () => {
+    prismaMock.user.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.user.findUnique.mockResolvedValue({ ...row, toursSeen: ["board"] } as never);
+
+    const me = await markTourSeen("u1", "board");
+
+    expect(prismaMock.user.updateMany).toHaveBeenCalledWith({
+      where: { id: "u1", NOT: { toursSeen: { has: "board" } } },
+      data: { toursSeen: { push: "board" } },
+    });
+    expect(me.toursSeen).toEqual(["board"]);
+  });
+
+  it("markTourSeen on a tour already seen changes nothing and still returns me", async () => {
+    prismaMock.user.updateMany.mockResolvedValue({ count: 0 });
+    prismaMock.user.findUnique.mockResolvedValue({ ...row, toursSeen: ["board"] } as never);
+
+    expect((await markTourSeen("u1", "board")).toursSeen).toEqual(["board"]);
+  });
+
+  it("resetTours clears the list and returns me", async () => {
+    prismaMock.user.update.mockResolvedValue({ ...row, toursSeen: [] } as never);
+
+    expect((await resetTours("u1")).toursSeen).toEqual([]);
+    expect(prismaMock.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "u1" }, data: { toursSeen: [] } })
+    );
   });
 });
