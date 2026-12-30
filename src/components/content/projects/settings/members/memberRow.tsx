@@ -66,7 +66,7 @@ export function MemberRow({ projectId, member, isMe, canRemove, canManageRole, m
   };
 
   return (
-    <li className="flex flex-col gap-3 rounded-2xl p-3 sm:flex-row sm:flex-wrap sm:items-center">
+    <li className="flex flex-col gap-3 rounded-2xl p-3 @lg:flex-row @lg:flex-wrap @lg:items-center">
       <span className="flex min-w-0 flex-1 items-center gap-3">
         <Avatar name={name} imageUrl={member.image} size="lg" />
         <span className="min-w-0 flex-1">
@@ -83,10 +83,10 @@ export function MemberRow({ projectId, member, isMe, canRemove, canManageRole, m
           </span>
         </span>
       </span>
-      {/* On phones the role and actions sit on their own line, under the name. */}
-      <span className="flex flex-wrap items-center gap-2 max-sm:pl-14">
+      {/* In a narrow card the role and actions sit on their own line, under the name. */}
+      <span className="flex flex-wrap items-center gap-2 @max-lg:pl-14">
         {canManageRole && member.role !== "OWNER" ? (
-          <span className="flex flex-col gap-1 sm:items-end">
+          <span className="flex flex-col gap-1 @lg:items-end">
             <label htmlFor={roleId} className="sr-only">
               Role for {name}
             </label>
@@ -147,7 +147,7 @@ export function MemberRow({ projectId, member, isMe, canRemove, canManageRole, m
         <div
           role="group"
           aria-label={`Confirm removing ${name}`}
-          className="flex flex-[1_1_100%] flex-wrap items-center gap-2 pt-1 text-[13px] text-fg-secondary sm:justify-end"
+          className="flex flex-[1_1_100%] flex-wrap items-center gap-2 pt-1 text-[13px] text-fg-secondary @lg:justify-end"
         >
           <span>
             Remove {firstName}?

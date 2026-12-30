@@ -43,8 +43,9 @@ const tap = "max-sm:h-11 max-sm:min-w-11";
 /**
  * One column in Settings › Columns: number, name (inline rename for the owner and managers with
  * manageColumns), task count, who added it, the done badge or "Set as done", move left / right in the
- * team order, and delete. Changes save as they're made. On phones it stacks: the name and details
- * on one line, the actions under them, with the move arrows pointing up and down.
+ * team order, and delete. Changes save as they're made. In a narrow card (phones, tablets with the
+ * sidebar) it stacks: the name and details, then the actions on one line under them, with the move
+ * arrows pointing up and down.
  */
 export function ColumnRow({ projectId, column, number, before, after, rights, isOnlyColumn }: ColumnRowProps) {
   const dispatch = useAppDispatch();
@@ -111,9 +112,9 @@ export function ColumnRow({ projectId, column, number, before, after, rights, is
   const hasActions = column.isDone || rights.setDone || rights.reorderTeam || rights.delete;
 
   return (
-    <li className="flex flex-col gap-2 rounded-card border border-line-subtle p-3 sm:flex-row sm:items-center sm:gap-3">
-      <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-        <span className="w-6 shrink-0 pt-2 text-center text-sm font-semibold text-fg-muted sm:pt-0">{number}</span>
+    <li className="flex flex-col gap-2 rounded-card border border-line-subtle p-3 @lg:flex-row @lg:items-center @lg:gap-3">
+      <div className="flex min-w-0 flex-1 items-start gap-3 @lg:items-center">
+        <span className="w-6 shrink-0 pt-2 text-center text-sm font-semibold text-fg-muted @lg:pt-0">{number}</span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {rights.rename ? (
             <textarea
@@ -136,7 +137,7 @@ export function ColumnRow({ projectId, column, number, before, after, rights, is
         </div>
       </div>
       {hasActions && (
-        <div className="flex flex-wrap items-center gap-2 pl-9 sm:flex-nowrap sm:pl-0">
+        <div className="flex flex-wrap items-center gap-2 @lg:flex-nowrap">
           {column.isDone ? (
             <span className="rounded-full bg-status-done px-2.5 py-0.5 text-xs font-semibold text-status-done-fg">
               Done column
@@ -162,8 +163,8 @@ export function ColumnRow({ projectId, column, number, before, after, rights, is
                     className={tap}
                     startIcon={
                       <>
-                        <ChevronUp aria-hidden className="sm:hidden" />
-                        <ChevronLeft aria-hidden className="max-sm:hidden" />
+                        <ChevronUp aria-hidden className="@lg:hidden" />
+                        <ChevronLeft aria-hidden className="@max-lg:hidden" />
                       </>
                     }
                     aria-label={`Move ${column.name} left`}
@@ -176,8 +177,8 @@ export function ColumnRow({ projectId, column, number, before, after, rights, is
                     className={tap}
                     startIcon={
                       <>
-                        <ChevronDown aria-hidden className="sm:hidden" />
-                        <ChevronRight aria-hidden className="max-sm:hidden" />
+                        <ChevronDown aria-hidden className="@lg:hidden" />
+                        <ChevronRight aria-hidden className="@max-lg:hidden" />
                       </>
                     }
                     aria-label={`Move ${column.name} right`}

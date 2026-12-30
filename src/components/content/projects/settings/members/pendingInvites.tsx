@@ -65,7 +65,7 @@ export function PendingInvites({ projectId, invites }: PendingInvitesProps) {
           return (
             <li
               key={invite.id}
-              className="flex flex-col gap-3 rounded-2xl p-3 sm:flex-row sm:flex-wrap sm:items-center"
+              className="flex flex-col gap-3 rounded-2xl p-3 @lg:flex-row @lg:flex-wrap @lg:items-center"
             >
               <span className="flex min-w-0 flex-1 items-center gap-3">
                 <span
@@ -85,7 +85,7 @@ export function PendingInvites({ projectId, invites }: PendingInvitesProps) {
                 </span>
               </span>
               {/* On phones the buttons sit on their own line, lined up under the email. */}
-              <span className="flex flex-wrap items-center gap-2 max-sm:pl-13">
+              <span className="flex flex-wrap items-center gap-2 @max-lg:pl-13">
                 <Button
                   text="Resend"
                   variant="secondary"

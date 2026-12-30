@@ -26,7 +26,8 @@ export function TopBar({ user, onOpenMenu }: TopBarProps) {
         onClick={onOpenMenu}
         className="-ml-2 md:hidden"
       />
-      <Logo className="md:hidden" />
+      {/* Under 360px the wordmark doesn't fit beside Create and the avatar: the mark alone stays. */}
+      <Logo className="md:hidden max-[359px]:[&>span]:sr-only" />
 
       <div className="ml-auto flex items-center gap-2">
         {/* The same dialog slot as the dashboard's and the projects page's New project buttons. */}
