@@ -16,7 +16,7 @@ type AddColumnAreaProps = {
 export function AddColumnArea({ project, meId }: AddColumnAreaProps) {
   if (!projectCan(project, meId, "column.add").allowed) return null;
   return (
-    <div data-tour="add-column">
+    <div data-tour="add-column" className="w-full shrink-0 self-start md:w-auto">
       <AddColumnForm projectId={project.id} existingNames={project.columns.map((column) => column.name)} />
     </div>
   );

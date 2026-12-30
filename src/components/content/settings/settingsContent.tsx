@@ -92,8 +92,9 @@ export default function SettingsContent({ signInMethod }: { signInMethod?: SignI
 
       <SettingsSection {...SECTIONS.tours}>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <span className="flex items-center gap-3">
-            <Compass aria-hidden className="size-5 text-fg-muted" />
+          {/* The text gives way first, so the button stays on the right unless the card is narrow. */}
+          <span className="flex min-w-0 flex-1 basis-64 items-center gap-3">
+            <Compass aria-hidden className="size-5 shrink-0 text-fg-muted" />
             <span>
               <span className="block font-semibold">Replay the tours</span>
               <span className="block text-sm text-fg-muted">

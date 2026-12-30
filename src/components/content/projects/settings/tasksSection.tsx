@@ -69,18 +69,21 @@ export function TasksSection({ project }: TasksSectionProps) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor={fieldId}>Members can take up to</label>
-        <input
-          id={fieldId}
-          type="number"
-          inputMode="numeric"
-          min={TAKE_LIMIT_MIN}
-          max={TAKE_LIMIT_MAX}
-          value={text}
-          onChange={(event) => onChange(event.target.value)}
-          aria-invalid={error ? true : undefined}
-          className="h-9 w-16 rounded-lg border-[1.5px] border-line-strong bg-surface-card px-2 text-center aria-invalid:border-danger"
-        />
-        <span>open tasks</span>
+        {/* The number and "open tasks" wrap together, so the sentence never breaks around the box. */}
+        <span className="flex items-center gap-2">
+          <input
+            id={fieldId}
+            type="number"
+            inputMode="numeric"
+            min={TAKE_LIMIT_MIN}
+            max={TAKE_LIMIT_MAX}
+            value={text}
+            onChange={(event) => onChange(event.target.value)}
+            aria-invalid={error ? true : undefined}
+            className="h-9 w-16 rounded-lg border-[1.5px] border-line-strong bg-surface-card px-2 text-center aria-invalid:border-danger"
+          />
+          <span>open tasks</span>
+        </span>
       </div>
       <p className="text-sm text-fg-muted">
         Only tasks they took with &ldquo;Assign to me&rdquo; count, until they&apos;re done. Tasks you or a manager

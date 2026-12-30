@@ -36,7 +36,9 @@ type SettingsSectionProps = {
 };
 
 /**
- * Title and description on the left, a card on the right; stacked under 960px. The one column
+ * Title and description on the left, a card on the right; stacked under 960px. The card is a size
+ * container, so rows inside it (@lg: and friends) lay out by the card's width, not the screen's: with
+ * the sidebar open, a tablet-wide screen still has a narrow card. The one column
  * is minmax(0, 1fr) and both cells are min-w-0, so nothing inside can make the page wider than
  * the screen (a grid track otherwise grows to fit its widest child).
  */
@@ -52,7 +54,9 @@ export function SettingsSection({ id, title, description, children }: SettingsSe
         </h2>
         <div className="mt-1.5 text-sm text-fg-secondary">{description}</div>
       </div>
-      <div className="min-w-0 rounded-card-lg border border-line-subtle bg-surface-card p-4 sm:p-6">{children}</div>
+      <div className="@container min-w-0 rounded-card-lg border border-line-subtle bg-surface-card p-4 sm:p-6">
+        {children}
+      </div>
     </section>
   );
 }

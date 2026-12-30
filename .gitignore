@@ -43,3 +43,6 @@ yarn-error.log*
 next-env.d.ts
 
 /src/lib/generated/prisma
+
+# Personal editor settings
+.vscode/settings.json
