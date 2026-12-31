@@ -3,6 +3,7 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toast/toaster";
 import { fontVariables } from "@/configs/fonts";
 import { siteUrl } from "@/server/lib/siteUrl";
+import { siteVerification } from "@/server/lib/siteVerification";
 import { StoreProvider } from "@/stores/storeProvider";
 import { brandColours } from "@/utilities/constants/brandColours";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/utilities/constants/site";
@@ -27,6 +28,7 @@ export const metadata: Metadata = {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
   },
+  verification: siteVerification(),
 };
 
 // Cream, like the page, so mobile browser bars blend into it rather than sitting on top as a band.
