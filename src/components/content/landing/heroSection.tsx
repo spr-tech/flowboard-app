@@ -17,12 +17,13 @@ export function HeroSection() {
   return (
     <section id="top" className="relative px-6 pt-14 pb-10">
       <div className="relative mx-auto max-w-300 text-center">
+        {/* Says in plain words what people search for ("Kanban board for small teams"): the headline is a slogan. */}
         <p
           className="load-in inline-flex items-center gap-2.5 rounded-full border border-line-subtle bg-surface-card py-1.5 pr-4 pl-1.5 text-sm text-fg-secondary"
           style={cssVars({ "--load-from-y": "-12px", "--load-duration": "500ms" })}
         >
-          <span className="rounded-full bg-surface-inverse px-2.5 py-1 text-xs font-semibold text-highlight">New</span>
-          Due dates, assignees and a done column on every board
+          <span className="rounded-full bg-surface-inverse px-2.5 py-1 text-xs font-semibold text-highlight">Free</span>
+          The Kanban board for small teams
         </p>
 
         {/* Stickers around the headline; desktop only, decorative. "High priority" sits level with

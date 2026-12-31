@@ -3,13 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import robots from "./robots";
 import sitemap from "./sitemap";
+import { findPost } from "@/components/content/blog/blogPosts";
 
 beforeEach(() => vi.stubEnv("APP_URL", "https://flowboard.example"));
 
 describe("robots.txt", () => {
   it("allows the public pages and keeps crawlers out of the app, token pages and API", () => {
     const { rules } = robots();
-    expect(rules).toMatchObject({ userAgent: "*", allow: ["/", "/login", "/register", "/privacy", "/terms"] });
+    expect(rules).toMatchObject({ userAgent: "*", allow: ["/", "/blog", "/login", "/register", "/privacy", "/terms"] });
     const { disallow } = rules as { disallow: string[] };
     for (const path of [
       "/dashboard",
@@ -30,13 +31,19 @@ describe("robots.txt", () => {
 });
 
 describe("sitemap.xml", () => {
-  it("lists only the public pages", () => {
+  it("lists the public pages worth finding, and every blog post, but not sign-in", () => {
     expect(sitemap().map((entry) => entry.url)).toEqual([
       "https://flowboard.example/",
-      "https://flowboard.example/login",
+      "https://flowboard.example/blog",
+      "https://flowboard.example/blog/simple-trello-alternative-for-small-teams",
       "https://flowboard.example/register",
       "https://flowboard.example/privacy",
       "https://flowboard.example/terms",
     ]);
+  });
+
+  it("gives each post the day it last changed", () => {
+    const post = sitemap().find((entry) => entry.url.endsWith("/simple-trello-alternative-for-small-teams"));
+    expect(post?.lastModified).toBe(findPost("simple-trello-alternative-for-small-teams")?.updatedAt);
   });
 });

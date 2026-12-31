@@ -9,6 +9,8 @@ Every screen has designed loading (skeleton), empty and error (with retry) state
 4. Forgot password `/forgot-password`: email field, then "check your inbox"
 5. Reset password `/reset-password/[token]`: new + confirm with live checks; expired and used states
 6. Accept invite `/invite/[token]`: valid, expired, already used, signed in as a different email
+7. Blog `/blog`: every post, newest first (title, date, reading time, description). Shares a small header (logo, Blog, Sign in) and the landing footer with `/privacy` and `/terms`.
+8. Blog post `/blog/[slug]`: title, author, dates, the post, then "Create a free account". Posts are files in `src/components/content/blog/posts/`, listed in `blogPosts.ts`; each is built ahead of time, and any other slug is a 404. Each has its own title, description, canonical address, share card and `BlogPosting` structured data, and appears in the sitemap.
 
 ## App (sidebar: Dashboard, Projects, Settings · top bar: Create button, user menu)
 7. Dashboard `/dashboard`

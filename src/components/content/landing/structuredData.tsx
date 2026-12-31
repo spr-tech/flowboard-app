@@ -1,3 +1,5 @@
+import { JsonLd } from "@/components/ui/jsonLd/jsonLd";
+import { siteUrl } from "@/server/lib/siteUrl";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/utilities/constants/site";
 
 /** schema.org description of Flowboard, so search engines can show it as a free web app. */
@@ -11,11 +13,20 @@ export const softwareApplication = {
   offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" },
 };
 
-/**
- * JSON-LD (JSON for Linked Data) on the landing page. "<" is escaped so no value could ever close
- * the script tag early; JSON parsers read "<" back as "<".
- */
+/** The site itself, so Google shows "Flowboard" as the site name in results instead of the address. */
+export const webSite = () => ({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: SITE_NAME,
+  url: `${siteUrl()}/`,
+});
+
+/** The landing page's structured data: the web app and the site. */
 export function StructuredData() {
-  const json = JSON.stringify(softwareApplication).replace(/</g, "\u003c");
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />;
+  return (
+    <>
+      <JsonLd data={softwareApplication} />
+      <JsonLd data={webSite()} />
+    </>
+  );
 }

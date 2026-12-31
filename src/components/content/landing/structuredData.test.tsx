@@ -1,13 +1,19 @@
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StructuredData } from "./structuredData";
+
+afterEach(() => vi.unstubAllEnvs());
+
+const scripts = (container: HTMLElement) =>
+  [...container.querySelectorAll('script[type="application/ld+json"]')].map((script) =>
+    JSON.parse(script.textContent ?? "")
+  );
 
 describe("StructuredData", () => {
   it("describes Flowboard as a free web SoftwareApplication", () => {
     const { container } = render(<StructuredData />);
-    const script = container.querySelector('script[type="application/ld+json"]');
-    expect(JSON.parse(script?.textContent ?? "")).toMatchObject({
+    expect(scripts(container)[0]).toMatchObject({
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       name: "Flowboard",
@@ -17,8 +23,14 @@ describe("StructuredData", () => {
     });
   });
 
-  it("never writes a raw < into the script", () => {
+  it("names the site Flowboard, at the site's own address", () => {
+    vi.stubEnv("APP_URL", "https://flowboard.example");
     const { container } = render(<StructuredData />);
-    expect(container.querySelector("script")?.innerHTML).not.toContain("<");
+    expect(scripts(container)[1]).toEqual({
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Flowboard",
+      url: "https://flowboard.example/",
+    });
   });
 });

@@ -10,6 +10,7 @@ const linkGroups = [
       { label: "How it works", href: "/#how" },
       { label: "Features", href: "/#features" },
       { label: "FAQ", href: "/#faq" },
+      { label: "Blog", href: "/blog" },
     ],
   },
   {
